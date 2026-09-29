@@ -1199,6 +1199,24 @@ MedQA/MedXpertQA: esas celdas quedan **sin medir**, no en cero.
   como independientes.
 - **Ablaciones de la recompensa GRPO** y semillas repetidas de entrenamiento.
 
+### En curso al cerrar este documento (29-sep-2026)
+
+Dos trabajos de generación encolados en serie sobre las 8 GPUs:
+
+1. **UQ de `control`**, el init del run de Qwen — el único de los dos inits sin
+   línea base de incertidumbre (el de Llama está en `nsumonte/higia-uq-llama_v2`
+   desde 2025, con K=10). Sin él no se puede afirmar el «antes y después» del RL
+   en ese eje para la familia Qwen.
+2. **Generación abierta** (DisTEMIST, SympTEMIST, DrugTEMIST, NUBes) sobre los
+   cuatro médicos de 8B, su base común `Llama-3.1-8B-Instruct`, MedGemma-27B y los
+   dos de GRPO. Es la réplica que falta: hoy la tesis de «el accuracy no ve el
+   daño» descansa en **un solo modelo**, `v7`.
+
+**Nota de comparabilidad**: el UQ de `control` se corre con K=4 para ser
+comparable con `qwen_grpo`. El `llama_v2` de HF tiene K=10, así que para el par
+pre/post de Llama hay que **submuestrear a 4**, no comparar directamente — la
+entropía semántica depende de K.
+
 ---
 
 ## 13. Infraestructura: los fallos que costaron horas
@@ -1462,15 +1480,43 @@ esa fila no ordena y no debe usarse para comparar.
 
 ## A.7 Dónde está cada cosa
 
-| resultado | repo de HuggingFace |
-|---|---|
-| generaciones de las 4 corridas de GRPO, 11 conjuntos | `nsumonte/higia-grpo-resultados` |
-| generaciones de los 15 modelos externos | `nsumonte/higia-benchmark-externos` |
-| proyecciones por capa (logit lens) de 15 modelos | `nsumonte/higia-uq-hidden-states` |
-| UQ de los modelos de 2025 (K=10) | `nsumonte/higia-uq-{llama,qwen}_{v1,v2,base}` |
-| la suite de 6 condiciones + revisión clínica | `nsumonte/eunacom-variantes` |
-| pool de RL y held-out | `nsumonte/higia-grpo-pool` |
-| benchmarks traducidos | `nsumonte/higia-benchmarks-es` |
+### Mediciones y artefactos
+
+| resultado | repo de HuggingFace | tamaño |
+|---|---|---:|
+| generaciones de las 4 corridas de GRPO, 11 conjuntos | `nsumonte/higia-grpo-resultados` | 0.9 GB |
+| generaciones de los 15 modelos externos | `nsumonte/higia-benchmark-externos` | 0.3 GB |
+| proyecciones por capa (logit lens) de 15 modelos | `nsumonte/higia-uq-hidden-states` | 38 GB |
+| **lentes Jacobianas fiteadas** (12 lentes consolidadas) | `nsumonte/higia-jlens` | 12.5 GB |
+| UQ de los modelos de 2025, K=10 (**públicos**) | `nsumonte/higia-uq-{llama,qwen}_{v1,v2,base}` | ~20 GB |
+| la suite de 6 condiciones + revisión clínica | `nsumonte/eunacom-variantes` | 6 MB |
+| pool de RL y held-out | `nsumonte/higia-grpo-pool` | 24 MB |
+| benchmarks traducidos | `nsumonte/higia-benchmarks-es` | 14 MB |
+| el código completo | `nsumonte/higia-grpo-codigo` | 1.3 MB |
+
+### Modelos
+
+| modelo | repo | accuracy EUNACOM |
+|---|---|---:|
+| Qwen tras GRPO | `nsumonte/higia-qwen3.5-9b-grpo-es` | 0.8861 |
+| el mejor SFT, on-policy puro | `nsumonte/higia-qwen3.5-9b-sft-control` | 0.8766 |
+| merge WiSE-FT α=0.3 sobre v9 | `nsumonte/higia-qwen3.5-9b-wiseft-d03` | 0.8701 |
+| SFT v7 (**resultado negativo documentado**) | `nsumonte/higia-qwen3.5-9b-sft-v7` | 0.8693 |
+| destilado del Qwen3.8-27B | `nsumonte/higia-qwen3.5-9b-sft-v9-destilado` | 0.8631 |
+| Llama tras GRPO | `nsumonte/higia-llama3.1-8b-grpo-es` | 0.5704 |
+| el init del run de Llama | `nsumonte/higia-llama3.1-8b-medical-es-v2` | 0.5370 |
+
+Los `higia-{qwen3.5-9b,llama3.1-8b}-medical-es*` de 2025 y los `v4-*` siguen en
+la cuenta y corresponden a las tandas de §2 y §3.
+
+### Lo que NO está subido, y por qué
+
+- **Los 234 GB de shards por GPU del J-lens.** Cada lente consolidada es la media
+  de sus 8 shards; con ella se reproduce cualquier análisis.
+- **Los hidden states en bruto**: 1024 × 33 × 4096 floats por pregunta. Lo que se
+  guarda son sus proyecciones (§B.1).
+- **Los corpus de entrenamiento** (`corpus_v5/v7/v9/control.json`): ya no están en
+  disco; sus tamaños proceden de los registros de las corridas.
 
 ---
 

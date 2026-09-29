@@ -51,6 +51,9 @@ HuggingFace (`nsumonte/`)**, porque son 575 GB y no caben en git.
 | `higia-grpo-pool` | pool de RL, 15 913 prompts + held-out | — |
 | `higia-benchmarks-es` | MedQA/Medbullets/MedXpertQA/UltraMedical traducidos | — |
 | `higia-uq-{llama,qwen}_{v1,v2,base}` | UQ de modelos anteriores, **públicos** | ~20 GB |
+| `higia-jlens` | lentes Jacobianas fiteadas, 12 consolidadas | 12.5 GB |
+| `higia-benchmark-externos` | generaciones de 15 modelos de referencia | 0.3 GB |
+| `higia-grpo-codigo` | espejo del código de este repo | 1.3 MB |
 
 ```bash
 export HF_TOKEN=...      # por entorno, NUNCA en un fichero
