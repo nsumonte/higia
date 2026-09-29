@@ -6,6 +6,12 @@ y RL con recompensa verificable sobre EUNACOM.
 **Aquí está el código y los datos. Los pesos y las generaciones están en
 HuggingFace (`nsumonte/`)**, porque son 575 GB y no caben en git.
 
+> **¿Primera vez aquí?** [`HISTORIA.md`](HISTORIA.md) cuenta el proyecto entero
+> como línea de tiempo: de dónde salieron los dos corpus fundacionales y la
+> partición de Bloom, el SFT que le costó 15 puntos al modelo, cómo el
+> congelamiento parcial los recuperó, el descubrimiento de `noto`, y cómo se
+> llegó al RL con recompensa verificable. Con los números de cada etapa.
+
 ---
 
 ## Mapa: qué hay aquí y qué está en HuggingFace
