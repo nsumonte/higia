@@ -1,99 +1,273 @@
 # Higia — el proyecto, de principio a fin
 
 Cómo se llegó desde dos datasets médicos y una partición de Bloom hasta RL con
-recompensa verificable, pasando por un SFT que empeoró al modelo y una condición
-de evaluación que hunde a los 19 modelos que la han visto.
+recompensa verificable, pasando por un SFT que le costó 15 puntos al modelo y una
+condición de evaluación que hunde a los 19 modelos que la han visto.
 
-Todo lo que sigue está **medido**. Donde algo es inferencia y no medición, se
-dice. Los números salen de los ficheros en disco y de los repos de HuggingFace
-enlazados al final.
+Todo lo que sigue está **medido**: los números salen de los ficheros en disco, de
+los logs de entrenamiento y de los repos enlazados al final. Donde algo es
+inferencia y no medición, se dice.
+
+**Índice**
+
+1. [El punto de partida](#1-el-punto-de-partida-dos-corpus-y-una-partición-de-bloom)
+2. [El resultado que cambió el proyecto](#2-el-resultado-que-cambió-el-proyecto-más-datos-peor-modelo)
+3. [Corpus v4, congelamiento parcial y el cambio de formato](#3-corpus-v4-congelamiento-parcial-y-el-cambio-de-formato)
+4. [La ingeniería de datos](#4-la-ingeniería-de-datos-seis-corpus-cada-uno-respondiendo-a-una-hipótesis)
+5. [La incertidumbre, desde el principio](#5-la-incertidumbre-desde-el-principio)
+6. [La suite de variantes](#6-la-suite-de-variantes-separar-saber-medicina-de-reconocer-la-respuesta)
+7. [Presupuesto de razonamiento y merging](#7-presupuesto-de-razonamiento-y-merging)
+8. [Nueve experimentos](#8-nueve-experimentos-para-explicar-el-daño-y-qué-sobrevivió)
+9. [GRPO](#9-grpo-rl-con-recompensa-verificable)
+10. [Modelos externos](#10-los-modelos-externos-noto-no-es-un-problema-nuestro)
+11. [Lo que queda en pie](#11-lo-que-el-proyecto-deja-en-pie)
+12. [Lo que falta](#12-lo-que-falta-y-no-lo-arregla-el-cómputo)
+13. [Infraestructura](#13-infraestructura-los-fallos-que-costaron-horas)
+14. [Estructura del árbol](#14-estructura-del-árbol-y-trampas-de-nomenclatura)
 
 ---
 
 ## 1. El punto de partida: dos corpus y una partición de Bloom
 
-El corpus fundacional (**176 483 registros**) se armó de cinco fuentes:
+### 1.1 Las fuentes
 
-| fuente | registros |
-|---|---:|
-| PubMed consolidado | 99 520 |
-| MedQuAD | 46 081 |
-| HuatuoGPT-GRPO traducido | 19 704 |
-| MedQA | 10 178 |
-| SPACCC (USMLE generadas) | 1 000 |
+El corpus fundacional (**176 483 registros**, md5 `aa40bfc5…`, 690 MB) se armó de
+cinco fuentes:
 
-Cada registro tiene `Pregunta`, `Respuesta`, `Razonamiento_Complejo` (CoT, en el
-99,4 % de ellos) y `taxonomia_bloom`.
+| fuente | registros | qué aporta |
+|---|---:|---|
+| PubMed consolidado | 99 520 | conocimiento de literatura, en prosa |
+| MedQuAD | 46 081 | preguntas y respuestas clínicas |
+| HuatuoGPT-GRPO traducido | 19 704 | razonamiento médico traducido |
+| MedQA | 10 178 | opción múltiple tipo USMLE |
+| SPACCC (USMLE generadas) | 1 000 | preguntas sintéticas en español |
 
-**El uso de Bloom fue una partición binaria, no los seis niveles.** Medido sobre
-el corpus: `ANALIZAR` 88 253 y `APLICAR` 88 230 — dos mitades casi exactas. El
-trainer las usa como *curriculum*: `BLOOM_ORDER` agrupa los ejemplos por nivel,
-baraja dentro de cada grupo y **rebaraja cada época con otra semilla**, para que
-los runs no terminen siempre en los ejemplos de razonamiento largo.
+### 1.2 El esquema de registro
 
-Después vino un corpus **grande de 658 922**, que **contiene al chico**: los
-mismos 175 474 ejemplos con CoT más ~482 000 sin él. La hipótesis era la obvia —
-más datos, mejor modelo.
+```
+Pregunta               obligatorio
+Respuesta              obligatorio
+Razonamiento_Complejo  opcional   si está, el target pasa a ser
+                                  "## Thinking\n\n{cot}\n\n## Final Response\n\n{resp}"
+taxonomia_bloom        opcional   RECORDAR|COMPRENDER|APLICAR|ANALIZAR|EVALUAR|CREAR
+Archivo_fuente         opcional   procedencia
+```
 
-> **Trampa de nomenclatura que hay que conocer.** El nombre del archivo va
-> corrido un número respecto de la etiqueta: `…_v2.json` es el corpus **v1**
-> (176 483) y `…_v3.json` es el corpus **v2** (658 922). Solo `…_v4.json`
-> coincide. Y **no existe un corpus v3**.
+El **99,4 %** de los registros (175 474) trae `Razonamiento_Complejo`.
+
+### 1.3 Bloom se usó como partición binaria, no como los seis niveles
+
+El esquema admite seis niveles, pero lo que hay en el corpus son dos, en mitades
+casi exactas:
+
+```
+ANALIZAR   88 253
+APLICAR    88 230
+```
+
+El trainer los usa como **curriculum**: `BLOOM_ORDER` agrupa los ejemplos por
+nivel (de RECORDAR a CREAR), `curriculum_order()` baraja **dentro** de cada
+grupo, y `build_epoch_dataloader(epoch)` lo **rebaraja en cada época con otra
+semilla** — para que los runs no terminen siempre en los ejemplos de razonamiento
+largo, que es lo que pasaría con un orden fijo. W&B registra
+`curriculum/bloom_level` y `bloom_name` para poder verlo.
+
+### 1.4 El corpus grande contiene al chico
+
+Después se armó un corpus de **658 922** registros (md5 `38c7ec53…`, 3,06 GB).
+Comparando los dos por contenido, no por nombre:
+
+| corpus | registros | con CoT | con Bloom |
+|---|---:|---:|---:|
+| 176 483 | 176 483 | 175 474 (99,4 %) | 176 483 (100 %) |
+| 658 922 | 658 922 | 175 474 (26,6 %) | 658 922 (100 %) |
+
+**Los mismos 175 474 ejemplos con CoT aparecen en los dos**: el grande contiene
+al chico y le suma ~482 000 ejemplos sin razonamiento. La hipótesis era la obvia
+—más datos, mejor modelo— y resultó falsa.
+
+> **Trampa de nomenclatura.** El nombre del archivo va corrido un número respecto
+> de la etiqueta: `…_v2.json` es el corpus **v1** (176 483) y `…_v3.json` es el
+> corpus **v2** (658 922). Solo `…_v4.json` coincide. Y **no existe un corpus
+> v3**: el sufijo `-v3` en los repos de HuggingFace es la versión de la
+> *configuración*, no del corpus.
 
 ---
 
 ## 2. El resultado que cambió el proyecto: más datos, peor modelo
 
-Primera evaluación seria, con elicitación sobre las 1 229 preguntas de EUNACOM
-(los números están en los `uq_metrics.csv` de cada modelo):
+Primera evaluación seria: elicitación sobre las **1 229 preguntas de EUNACOM**,
+greedy y con 10 barajados por modelo. Los números salen de los `uq_metrics.csv`
+de cada carpeta de modelo.
 
-| modelo | corpus | acc greedy |
-|---|---|---:|
-| **Qwen3.5-9B base** | — | **0.8259** |
-| Qwen + SFT v1 (chico, 176K) | 176 483 | 0.6705 |
-| Qwen + SFT v2 (grande, 659K) | 658 922 | 0.6542 |
+### 2.1 En el modelo fuerte, el SFT destruye
 
-**El SFT costó 15 puntos, y cuadruplicar los datos lo empeoró todavía más.**
+| modelo | corpus | acc greedy | acc voto mayoritario |
+|---|---|---:|---:|
+| **Qwen3.5-9B base** | — | **0.8259** | **0.8641** |
+| Qwen + SFT v1 (chico) | 176 483 | 0.6705 | 0.7697 |
+| Qwen + SFT v2 (grande) | 658 922 | 0.6542 | 0.7762 |
 
-Pero en otros modelos pasaba lo contrario:
+**El SFT costó 15,5 puntos, y cuadruplicar los datos lo empeoró.** Y el hueco
+entre greedy y voto mayoritario se ensancha de 3,8 puntos en el base a 12,2 en el
+SFT: el modelo entrenado depende mucho más del orden de las alternativas.
 
-| modelo | base | tras SFT v1 |
-|---|---:|---:|
-| Llama-3.1-8B | 0.5224 | **0.5696** |
-| Salamandra-7B | 0.2075 | **0.4321** |
-| Qwen1.5-MoE | 0.3303 | **0.4443** |
+### 2.2 En modelos débiles, el mismo SFT ayuda
 
-**La lección que ordena todo lo que vino después: el SFT ayuda a un base débil y
-daña a uno fuerte.** No es que el corpus fuera malo — es que el Qwen3.5-9B ya
-sabía casi todo lo que ese corpus podía enseñarle, y mover sus pesos hacia un
-objetivo externo lo alejaba de un óptimo que ya ocupaba.
+| modelo | base | tras SFT | Δ |
+|---|---:|---:|---:|
+| Llama-3.1-8B | 0.5224 | 0.5696 | **+4,7** |
+| Salamandra-7B | 0.2075 | 0.4321 | **+22,5** |
+| Qwen1.5-MoE | 0.3303 | 0.4443 | **+11,4** |
+
+Y en Llama el corpus grande también empeora respecto del chico (0.4768 contra
+0.5696), replicando el patrón del Qwen en un modelo distinto.
+
+### 2.3 La lección que ordena todo lo demás
+
+**El SFT ayuda a un base débil y daña a uno fuerte.** No es que el corpus fuera
+malo: Salamandra gana 22 puntos con él. Es que el Qwen3.5-9B **ya sabía casi todo
+lo que ese corpus podía enseñarle**, y mover sus pesos hacia un objetivo externo
+lo alejaba de un óptimo que ya ocupaba.
+
+Todo lo que viene después —congelar capas, interpolar pesos, cambiar el formato,
+rediseñar el corpus, y finalmente el RL— son intentos de enseñar algo **sin**
+mover los pesos lo suficiente como para romper lo que ya había.
 
 ---
 
-## 3. Corpus v4 y el congelamiento parcial: recuperar el terreno
+## 3. Corpus v4, congelamiento parcial y el cambio de formato
 
-El corpus **v4 (119 455)** recortó y limpió. Dos cosas de él:
+### 3.1 El corpus v4
 
-- **No tiene `taxonomia_bloom`**: el campo desapareció, así que el curriculum de
-  Bloom quedó **inactivo en los cinco runs sobre v4**. Los logs imprimen
-  `DESCONOCIDO: 119.455 ejemplos`. No es un fallo de ejecución, es que el campo
-  no está en los datos.
-- El 63,6 % conserva CoT.
+**119 455 registros** (md5 `6db83ce9…`), recortado y limpiado. Dos cosas:
 
-Y se probó **congelar capas**: entrenar solo el 10 %, 25 % o 50 % superior.
+- El **63,6 %** conserva CoT (75 959 registros).
+- **No tiene `taxonomia_bloom`**: el campo desapareció. Por eso los logs de los
+  cinco runs sobre v4 imprimen `DESCONOCIDO: 119.455 ejemplos (al final)` — **el
+  curriculum de Bloom quedó inactivo en todos ellos**. No es un fallo de
+  ejecución: el campo no está en los datos.
 
-| variante | capas entrenables | acc greedy |
-|---|---|---:|
-| v4 completo, 1 época | todas | 0.8047 |
-| v4 completo, 3 épocas | todas | 0.7966 |
-| v4 **top-10 %** | 3 de 32 | 0.8503 |
-| v4 **top-25 %** | 8 de 32 | **0.8674** |
-| v4 top-25 % sin `lm_head` | 8 de 32 | 0.8535 |
-| v4 top-50 % | 16 de 32 | 0.8153 |
+### 3.2 Congelar capas: cuanto menos se entrena, mejor
 
-**Cuanto menos se entrena, mejor sale** — hasta un punto. El top-25 % recupera
-casi todo el terreno perdido (0.867 contra 0.826 del base). Es la confirmación
-directa de la lección anterior: el daño venía de mover demasiados pesos.
+Se entrenó solo el N % superior de las 32 capas, más la norma final y `lm_head`:
+
+| variante | capas entrenables | acc greedy | acc majvote |
+|---|---|---:|---:|
+| v4 completo, 1 época | 32 de 32 | 0.8047 | 0.8462 |
+| v4 completo, 3 épocas | 32 de 32 | 0.7966 | 0.8519 |
+| v4 **top-10 %** | 3 de 32 | 0.8503 | 0.8617 |
+| v4 **top-25 %** | 8 de 32 | **0.8674** | 0.8755 |
+| v4 top-25 % **sin `lm_head`** | 8 de 32 | 0.8535 | **0.8804** |
+| v4 top-50 % | 16 de 32 | 0.8153 | 0.8308 |
+
+Tres lecturas:
+
+1. **El top-25 % recupera casi todo el terreno** (0.867 contra 0.826 del base). Es
+   la confirmación directa de §2.3: el daño venía de mover demasiados pesos.
+2. **La curva no es monótona**: top-10 (0.850) < top-25 (0.867) > top-50 (0.815).
+   Hay un punto óptimo, no «menos siempre es mejor».
+3. **`lm_head` importa**: congelarlo baja el greedy 1,4 puntos pero **sube el voto
+   mayoritario** al máximo de la tabla (0.8804). Entrenar la cabeza de salida
+   ayuda a la respuesta puntual y perjudica la robustez al orden.
+
+### 3.3 El formato: de markdown al canal nativo de Qwen
+
+El target histórico era:
+
+```
+<|im_start|>assistant
+<think>
+
+</think>
+
+## Thinking
+
+{razonamiento}
+
+## Final Response
+
+{respuesta}<|im_end|>
+```
+
+O sea: el canal de razonamiento **nativo** de Qwen queda **vacío**, se cierra de
+inmediato, y el razonamiento se reinventa como secciones markdown dentro del
+content. **Son dos estructuras de razonamiento superpuestas, y la de markdown no
+tiene ningún prior en el modelo base.**
+
+En SFT parcial (8 de 32 capas) el modelo no tiene capacidad para sobrescribir el
+comportamiento preentrenado del canal, y se le escapa: **el top-25 de 1 época no
+paraba de generar**, repitiendo `## Final Response` hasta 10 veces. En el SFT
+completo, con las 32 capas, sí puede: `finished = 1.000`.
+
+El formato nuevo mete el razonamiento donde el modelo lo espera:
+
+| | markdown (histórico) | native (nuevo) |
+|---|---|---|
+| target | `<think>\n\n</think>\n\n## Thinking\n\n{cot}\n\n## Final Response\n\n{resp}` | `<think>\n{cot}\n</think>\n\n{resp}` |
+| canal nativo | vacío | lleva el razonamiento |
+| frontera razonamiento→respuesta | la cadena `## Final Response`, carácter a carácter | `</think>`, **token único 248069** |
+| prompt de eval | `assistant\n<think>\n\n</think>\n\n## Thinking\n\n` | `assistant\n<think>\n` |
+
+**El razonamiento no se quitó.** Sigue supervisado completo: el 83 % de lo que el
+modelo aprende a emitir es razonamiento (media de 539 tokens de CoT contra 112 de
+respuesta final). Lo único que cambió es el envoltorio.
+
+### 3.4 Dos bugs encontrados al cambiar el formato
+
+**La frontera de labels estaba corrida un token.** El código enmascaraba así:
+
+```python
+labels = [-100] * len(query_ids) + input_ids[len(query_ids):]
+```
+
+Eso supone que `encode(full_input)` empieza con `encode(query)`. **No es cierto**:
+`query` termina en `<think>\n` y `full_input` sigue con `\n</think>`, y el BPE
+fusiona los dos saltos en un único token `\n\n`. Medido en el tokenizer de
+Qwen3.5: los prefijos divergen en la posición **10 de 11**. La frontera caía
+*dentro* del bloque `</think>`, y el prompt de evaluación no coincidía con el
+prefijo que el modelo había visto.
+
+El arreglo corta por **string** y concatena los ids, y **se verifica en vez de
+suponerse**:
+
+```python
+if not full_input.startswith(query):
+    raise ValueError(...)
+query_ids = tok.encode(query)
+resp_ids  = tok.encode(full_input[len(query):])
+labels    = [-100] * len(query_ids) + resp_ids
+```
+
+**`GRAD_ACCUM=120` daba 30 pasos del optimizer.** Con `bsz/gpu=4 × 8 GPUs ×
+accum=120` el batch efectivo era 3 840, o sea `118 451/3 840 ≈ 30` pasos por
+época. **El run de 1 época del top25 entrenó con 30 pasos del optimizer en
+total.** Buena parte de su mal comportamiento puede ser simplemente que estaba
+subentrenado, no solo mal formateado. Con `GRAD_ACCUM=30` pasa a 123 pasos por
+época, 369 en total.
+
+### 3.5 Lo que costó el cambio
+
+**La comparabilidad con los runs anteriores se rompió a propósito**, porque
+cambiaron dos cosas a la vez (formato y `GRAD_ACCUM`). Para una ablación estricta
+habría que reentrenar el full con ambas.
+
+Y una observación que enmarca el resto del proyecto: medido con el formato nuevo
+y 3 épocas,
+
+| modelo | acc(elicit) | finished | acuerdo elic/texto |
+|---|---:|---:|---:|
+| base `Qwen/Qwen3.5-9B` | **0.8836** | 0.735 | 0.931 |
+| `top25_3ep_native` (8 de 32 capas) | 0.8153 | 0.995 | 0.982 |
+| `full_3ep_native` (32 capas) | **0.7836** | 1.000 | 0.995 |
+
+**Más SFT, peor.** Lo único que el SFT compra de forma inequívoca es **formato**:
+`finished` pasa de 0.735 a 1.000 y el acuerdo elicitación/texto de 0.931 a 0.995.
+Lo paga con conocimiento.
+
+*(El 0.8836 del base está **subestimado**: el 26,5 % de sus respuestas se cortó
+por `max_new=4096`, y en el quintil más difícil solo el 5,6 % llegó a emitir EOS.
+Su techo real es más alto y la brecha, mayor.)*
 
 ---
 
@@ -317,214 +491,732 @@ El rediseño se midió:
 
 ## 5. La incertidumbre, desde el principio
 
-Ya en esta fase se midió qué señal de incertidumbre funciona. Sobre los mismos
-1 229 ítems, con greedy + 10 barajados por modelo:
+Desde la primera tanda se midió **qué señal de incertidumbre funciona**, no solo
+cuánto acierta el modelo. El pipeline, por modelo:
 
-| modelo | acc greedy | acc voto mayoritario | **SE AUROC** | G-NLL AUROC |
-|---|---:|---:|---:|---:|
-| Qwen3.5-9B base | 0.8259 | 0.8641 | 0.769 | 0.684 |
-| Qwen v4 top-25 | 0.8674 | 0.8755 | 0.783 | 0.532 |
-| Qwen v4 3ep | 0.7966 | 0.8519 | **0.810** | 0.571 |
-| Llama v1 | 0.5696 | 0.6550 | 0.740 | 0.505 |
-| Salamandra base | 0.2075 | 0.2107 | 0.520 | 0.469 |
+- una pasada **greedy** en orden canónico, guardando las proyecciones del logit
+  lens capa por capa;
+- **K pasadas con muestreo** (T=0.6, top-p 0.9), cada una con **su propia baraja
+  de las alternativas**;
+- **elicitación forward-only**: la letra la decide el modelo leyendo logprobs,
+  no un regex sobre el texto.
 
-**La entropía semántica funciona en todos los modelos competentes (0.69-0.81) y
-el G-NLL en ninguno (0.47-0.68).** Y el voto mayoritario sobre barajas distintas
-gana siempre al greedy, lo que mide de paso cuánto sesgo posicional hay.
+De ahí salen dos señales y tres métricas:
 
-Este resultado, medido aquí sobre 19 modelos, es el que más viaja: no depende de
-la familia, del tamaño ni de si el modelo es médico.
+| señal | cómo se calcula |
+|---|---|
+| **G-NLL** (un solo pase) | −Σ logprob de la sección de respuesta final del greedy |
+| **Entropía semántica** (muestreo) | entropía sobre la opción **canónica** elegida en las K semillas, tras deshacer el barajado |
+
+```
+AUROC      = roc_auc_score(1 − acierto, incertidumbre)
+confianza  = 1 − normalize(incertidumbre)
+ECE        = 10 bins sobre (confianza, acierto)
+```
+
+La entropía semántica se calcula sobre la **opción canónica**, no sobre la letra:
+sobre la letra estaría midiendo el barajado.
+
+### 5.1 El resultado, en 19 modelos
+
+| modelo | acc greedy | acc majvote | **SE AUROC** | SE ECE | G-NLL AUROC |
+|---|---:|---:|---:|---:|---:|
+| Qwen3.5-9B base | 0.8259 | 0.8641 | 0.769 | 0.049 | 0.684 |
+| Qwen v4 top-25 | 0.8674 | 0.8755 | 0.783 | 0.032 | 0.532 |
+| Qwen v4 top-25 nohead | 0.8535 | 0.8804 | 0.767 | 0.044 | 0.523 |
+| Qwen v4 1ep | 0.8047 | 0.8462 | 0.793 | 0.058 | 0.554 |
+| Qwen v4 3ep | 0.7966 | 0.8519 | **0.810** | 0.073 | 0.571 |
+| Qwen v4 top-10 | 0.8503 | 0.8617 | 0.702 | 0.027 | 0.514 |
+| Qwen v4 top-50 | 0.8153 | 0.8308 | 0.724 | 0.040 | 0.575 |
+| Qwen v1 canónico | 0.7990 | 0.8063 | 0.770 | 0.049 | 0.537 |
+| Qwen v1 corpus chico | 0.6705 | 0.7697 | 0.790 | — | 0.572 |
+| Qwen v2 corpus grande | 0.6542 | 0.7762 | 0.748 | — | 0.537 |
+| Llama-3.1-8B base | 0.5224 | 0.5777 | 0.723 | — | 0.524 |
+| Llama v1 | 0.5696 | 0.6550 | 0.740 | 0.095 | 0.505 |
+| Llama v2 | 0.4768 | 0.6078 | 0.718 | — | 0.487 |
+| Llama v4 1ep | 0.5452 | 0.5696 | 0.708 | 0.095 | 0.489 |
+| Llama v4 top-25 | 0.4988 | 0.5549 | 0.689 | 0.071 | 0.510 |
+| Qwen-MoE base | 0.3303 | 0.3442 | 0.590 | 0.128 | 0.538 |
+| Qwen-MoE v4 | 0.4443 | 0.5452 | 0.706 | 0.135 | 0.520 |
+| Salamandra base | 0.2075 | 0.2107 | 0.520 | 0.189 | 0.469 |
+| Salamandra v1 | 0.4321 | 0.5403 | 0.724 | 0.221 | 0.549 |
+
+**Tres cosas que se repiten sin excepción:**
+
+1. **La entropía semántica funciona** en todos los modelos competentes: entre
+   0.69 y 0.81 de AUROC. Solo baja del 0.65 en los dos que están cerca del azar
+   en accuracy (Salamandra base 0.520 con acc 0.208, Qwen-MoE base 0.590 con acc
+   0.330) — ahí no hay señal porque no hay competencia.
+2. **El G-NLL no funciona en ninguno**: entre 0.469 y 0.684. El único por encima
+   de 0.65 es el **base** de Qwen (0.684), y todos sus derivados por SFT caen a
+   0.51-0.57. **El SFT destruye la señal barata.**
+3. **El voto mayoritario gana siempre al greedy**, y el hueco mide sesgo
+   posicional: 3,8 puntos en el base de Qwen contra 12,2 en el SFT del corpus
+   grande.
+
+Este resultado es el más transportable del proyecto: no depende de la familia,
+del tamaño, ni de si el modelo es médico.
 
 ---
 
 ## 6. La suite de variantes: separar saber medicina de reconocer la respuesta
 
-Con el modelo ya decente, la pregunta cambió: **¿qué mide realmente un acierto
-en opción múltiple?** Se construyeron seis condiciones sobre las mismas 1 229
-preguntas, unidas por `parent_numero` para permitir análisis **apareado**.
+Con el modelo ya decente, la pregunta cambió: **¿qué mide realmente un acierto en
+opción múltiple?** Se construyeron seis condiciones sobre las mismas 1 229
+preguntas, unidas por `parent_numero` para permitir análisis **apareado** — el
+delta por pregunta, no la diferencia de promedios.
 
-| condición | qué modifica | qué aísla |
+| condición | n | qué modifica | qué aísla |
+|---|---:|---|---|
+| `original` | 1229 | nada | línea base |
+| `shuffle` | 1229 | permuta las alternativas | sesgo posicional |
+| `paraphrase` | 1229 | reescribe enunciado y alternativas | memorización de superficie |
+| `noto` | 1229 | la **correcta** pasa a «ninguna de las anteriores» | capacidad de **eliminar** |
+| `noto_distractor` | 1229 | NOTA reemplaza a una **incorrecta** | control del anterior |
+| `counterfactual` | 1228 | cambia una variable clínica | ¿razona sobre el caso? |
+
+### 6.1 El par que hace interpretable la suite
+
+Una caída en `noto` es ambigua: ¿el modelo no supo eliminar, o evita el string
+«ninguna de las anteriores»? `noto_distractor` lo separa, y el diseño importa:
+
+**La posición de NOTA se asigna con una permutación del mismo multiset de letras
+correctas**, con la restricción `slot ≠ correcta`. Así su distribución marginal
+es **idéntica** en las dos condiciones (a=207, b=313, c=337, d=237, e=135) y lo
+único que difiere es si la respuesta verdadera sigue en la lista.
+
+Verificado sobre los 1 229: 0 casos con `slot == correcta`, 0 claves alteradas,
+NOTA aparece exactamente una vez, la correcta sigue presente en todos.
+
+De ahí sale la tabla 2×2 que es el resultado central del diseño:
+
+| | acierta `noto_distractor` | falla `noto_distractor` |
 |---|---|---|
-| `original` | nada | línea base |
-| `shuffle` | permuta las alternativas | sesgo posicional |
-| `paraphrase` | reescribe enunciado y alternativas | memorización de superficie |
-| `noto` | la **correcta** pasa a «ninguna de las anteriores» | capacidad de **eliminar** |
-| `noto_distractor` | NOTA reemplaza a una **incorrecta** | control del anterior |
-| `counterfactual` | cambia una variable clínica | ¿razona sobre el caso? |
+| **acierta `noto`** | robusto | atracción a la opción rara |
+| **falla `noto`** | **falla al ELIMINAR** | aversión al string NOTA |
 
-**El par `noto` / `noto_distractor` es el diseño central.** Una caída en `noto`
-es ambigua: ¿el modelo no supo eliminar, o evita el string «ninguna de las
-anteriores»? El control lo separa, y la posición de NOTA se asigna con una
-**permutación del mismo multiset de letras correctas**, de modo que su
-distribución marginal es **idéntica** en ambas condiciones. Lo único que difiere
-es si la respuesta verdadera sigue en la lista.
+**Advertencia de lectura**: `noto` hereda el sesgo posicional de la clave
+original — NOTA cae en `b` o `c` el 53 % de las veces y en `e` solo el 11 %. En un
+examen real «ninguna de las anteriores» va convencionalmente al final, así que el
+**nivel absoluto** de `noto` está contaminado por esa rareza. El delta apareado
+sigue siendo interpretable; el número suelto, no. Y por lo mismo **no se compara
+`noto` contra `shuffle`**, que está plano (~20 % por letra).
 
-Los 1 228 counterfactual los generó un modelo y se revisaron **uno por uno**:
-1 148 OK, 34 ambiguos, 31 sin cambio de clave, 9 sin opción correcta, 6 con clave
-errónea. Los 80 problemáticos se arreglaron con 49 parches clínicos y 31
-permutaciones.
+### 6.2 La revisión clínica de los 1 228 counterfactual
 
-### El hallazgo
+Los generó un modelo, así que venían todos con `needs_review: true`. Se revisaron
+**uno por uno**:
+
+| veredicto | n |
+|---|---:|
+| OK | 1 148 |
+| AMBIGUA — dos o más alternativas defendibles | 34 |
+| SIN_CAMBIO_DE_CLAVE — letra idéntica a la del original | 31 |
+| SIN_OPCION_CORRECTA — ítem roto | 9 |
+| CLAVE_ERRONEA | 6 |
+
+Los 80 problemáticos se arreglaron de dos formas: **49 parches clínicos**
+(reescritura hasta dejar exactamente una respuesta defendible) y **31
+permutaciones** (intercambio de dos alternativas para desplazar la clave, sin
+tocar contenido).
+
+Invariante verificado sobre los 1 228: clave válida apuntando a una alternativa
+existente, `needs_review: false`, **ninguna clave coincide con la del original**,
+ningún par de alternativas con texto idéntico, ningún enunciado vacío. Y los
+6 145 registros de las otras cinco condiciones quedaron **byte a byte iguales**.
+
+### 6.3 Tres hallazgos de la revisión que conviene conservar
+
+**Tres ítems venían rotos y el generador lo confesaba** en el campo
+`justificacion`: el 466 decía *«la nueva incorrecta debe revisarse. Reformulo: ver
+siguiente»*, el 624 *«la opción 'e' es verdadera… se ajusta»* y el 919 *«en este
+set todas son correctas salvo una. Se introduce error en 'a' al asignar mal»*. Un
+`grep` por esas frases los encuentra sin leer nada más — vale la pena correrlo
+sobre cualquier lote nuevo generado por un modelo.
+
+**Las 6 claves erróneas seguían el mismo patrón**: el contrafactual movió una
+clave que en el original ya era correcta, porque el cambio clínico no alteraba la
+respuesta. Corregirlas dejaba la letra igual a la del original, así que además
+hubo que **reforzar el pivote**. Ejemplo del ítem 666: se reorientó del
+diagnóstico al **seguimiento**, donde la composición del cálculo sí manda — el
+oxalato de calcio es radioopaco y se sigue con radiografía simple, el de ácido
+úrico del original es radiolúcido e invisible en ella.
+
+**Duplicación fuerte en cirugía, urología y ORL**: cuatro versiones del par
+torsión/epididimitis, cuatro del aneurisma aórtico bajo 5,5 cm, cuatro del
+plastrón apendicular, tres de la pielonefritis obstructiva. **No son
+observaciones independientes** y van a inflar la correlación entre ítems. Están
+marcadas en `revision_counterfactual.jsonl`.
+
+Y **dos pares se contradicen entre sí**: el 1268/1275 quedó resuelto al parchar
+el 1268, pero el **944/986 sigue en pie** — uno afirma que el Apgar no sirve para
+pronóstico neurológico y el otro que sí. **Un modelo no puede acertar los dos.**
+
+### 6.4 El bucle de generación, y qué estaba realmente roto
+
+Al probar el top25 apareció que las respuestas repiten `## Final Response` hasta
+10 veces. Medido sobre 40 respuestas: solo **11/40 terminaron** y el **47 %**
+traía el bucle. Eso produce dos daños distintos, que conviene no confundir.
+
+**Lo que NO está contaminado: la elicitación.** El arnés construye la elicitación
+como `prompt + generación_completa + "\n\nRespuesta: ("`, así que la logit de la
+letra se lee condicionada al bucle entero. Se midió recalculando 51 respuestas
+con la generación completa y truncada: **0 cambiaron de letra**, accuracy idéntica
+(0.8431). El modelo repite la *misma* conclusión en cada bloque, así que el bucle
+es redundante, no contradictorio. **Las accuracies ya medidas son válidas.**
+
+**Lo que SÍ estaba roto: el parser de texto.** Hacía
+`seg = gtxt.split("## Final Response", 1)[1] if ... else gtxt`, o sea que si la
+generación se cortó antes de declarar la respuesta final, buscaba la letra en el
+razonamiento completo, y el patrón `\b([a-e])\)` enganchaba con la enumeración de
+alternativas que el modelo hace mientras razona:
+
+| subgrupo | n | acc(elicit) | acc(texto) | acuerdo |
+|---|---:|---:|---:|---:|
+| **con** `## Final Response` | 56 | 0.714 | 0.717 | **1.000** |
+| **sin** `## Final Response` | 15 | 0.933 | 0.286 | **0.357** |
+
+En las cortadas devolvía `a` en **11 de 15** casos.
+
+> **Corrección de una conclusión anterior.** El acuerdo bajo del top25 (0,64-0,76)
+> se había interpretado como «logits de letra calibradas mientras el razonamiento
+> no compromete». Era **incorrecto**: buena parte de ese hueco es el parser
+> leyendo la enumeración, no el modelo contradiciéndose.
+
+El arreglo vive **solo en este proyecto**: `eval_accuracy_variantes.py` es una
+copia *generada* del arnés compartido con dos cambios (criterio de parada ante la
+primera repetición, y parser devolviendo `None` cuando no hay bloque final). El
+arnés compartido **no se modificó** —verificado por md5— porque lo usan otros dos
+proyectos, y el generador **se niega a correr** si detecta que fue parcheado.
+
+### 6.5 El sesgo de muestreo de `--n`
+
+`--n K` toma un **prefijo** (`Q = Q[:K]`), y como las preguntas vienen ordenadas
+por `parent_numero`, eso entrega un bloque clusterizado por especialidad: las
+primeras ~120 son casi todas de ORL y Oftalmología. Con el top25 ese prefijo dio
+**0.733** contra **0.867** sobre el set completo. **No es un subconjunto
+comparable con nada.**
+
+Para submuestrear hay que usar `submuestra.py`, que muestrea con paso uniforme
+sobre los `parent_numero` y —esto es lo importante— elige el conjunto de padres
+**una vez** y lo aplica igual a las seis condiciones, de modo que el análisis
+apareado sigue siendo válido.
+
+### 6.6 El hallazgo
 
 ```
-              original    noto   noto_distractor
-base            0.8771  0.5924           0.8861
-control         0.8796  0.5899           0.8877
-d03             0.8682  0.5826           0.8747
-v7              0.8625  0.5614           0.8739
-v9              0.8609  0.5647           0.8771
+              original  shuffle  paraphrase    noto  noto_distr  counterfact
+base            0.8771   0.8836      0.8836  0.5924      0.8861       0.9259
+control         0.8796   0.8820      0.8836  0.5899      0.8877       0.9259
+d03             0.8682   0.8698      0.8633  0.5826      0.8747       0.9202
+v7              0.8625   0.8723      0.8666  0.5614      0.8739       0.9235
+v9              0.8609   0.8657      0.8666  0.5647      0.8771       0.9169
 ```
 
-**`noto` hunde a los cinco modelos por igual** (−0.285 a −0.301) mientras
-`shuffle`, `paraphrase` y `noto_distractor` no mueven a nadie. No es fragilidad
-genérica ante perturbaciones: es un déficit específico que aparece **solo cuando
-la respuesta correcta desaparece de la lista**.
+**`noto` hunde a los cinco modelos por igual**: la caída va de −0.285 a −0.301.
+El SFT no la agrava en términos relativos, solo arrastra su desventaja absoluta.
+Y `shuffle`, `paraphrase` y `noto_distractor` **no mueven a nadie**.
+
+**Donde el SFT sí hace daño sistemático es en la calibración, y `noto` lo
+amplifica.** El ECE del base pasa de 0.10 en `original` a 0.33 en `noto`; el de
+v9, de 0.14 a 0.42. El orden de las cinco filas por ECE es **exactamente** el
+mismo que el de la NLL global —base < control < d03 < v7 < v9— en las seis
+condiciones **sin una sola excepción**. Es la firma más estable del SFT en todo el
+proyecto.
 
 ---
 
-## 7. Nueve experimentos para explicar el daño, y qué sobrevivió
+## 7. Presupuesto de razonamiento y merging
 
-| hipótesis | veredicto |
-|---|---|
-| longitud del razonamiento | descartada (el profesor de 27B gana razonando menos) |
-| idioma | descartado (−1.0 punto, p=0.75) |
-| truncación del base | descartada dos veces |
-| sesgo de clave | corregido, sin efecto |
-| desajuste prosa↔MCQ | real; el corpus v5 lo arregló (+7,5) pero fue insuficiente |
-| conocimiento de PubMed | **no se aprendió**: el modelo va peor justo donde vio el material |
-| calidad del profesor | descartada: un profesor 2,5 puntos mejor produjo un alumno peor |
-| **la receta** | **real pero menor: −0.37 de −1.72** |
+### 7.1 La asimetría del presupuesto
 
-Lo que queda: **el 9B ya sabe casi todo lo que estos corpus pueden enseñarle.**
+El razonamiento del base es mucho más largo que el de los ejemplos de
+entrenamiento. Se probaron las dos direcciones:
 
-### El merging, y una corrección
+- **Techo**: dar al base el presupuesto corto del SFT → no lo mejora.
+- **Piso**: forzar al SFT a razonar más, con el mecanismo de s1 → sí lo mueve.
 
-WiSE-FT —interpolar los pesos del base con los del SFT— recupera accuracy con
-coste cero de entrenamiento. Se concluyó que **no** recupera calibración. Pero
-la curva completa, reconstruida desde las generaciones existentes, dice algo más
-matizado:
+**La longitud no es la explicación del daño**: el profesor de 27B gana razonando
+*menos* (p50 649 tokens contra 1 768 del 9B).
+
+### 7.2 WiSE-FT: interpolar pesos recupera accuracy
+
+`d03 = 0.3 × base + 0.7 × v9`. Coste de entrenamiento: **cero**.
+
+| | base | v9 (SFT) | **d03** |
+|---|---:|---:|---:|
+| EUNACOM | **0.8804** | 0.8631 | 0.8701 |
+| terminación | 0.780 | 0.945 | **0.969** |
+| idioma español | 0 % | 99,6 % | **99,1 %** |
+| CasiMedicos-Arg (F1) | 0.8026 | 0.7928 | **0.8185** |
+| NLL | **0.693** | 3.196 | 3.172 |
+
+**Recupera 0,7 puntos de accuracy y la NLL no se mueve** (3.17 contra 3.20).
+
+### 7.3 La curva de α, y una corrección
+
+Reconstruida desde las generaciones existentes (EUNACOM, 5 barajados donde los
+hay). **α = peso del base** en la interpolación:
 
 ```
-sobre v9 (destilado)          sobre v7
-α=0.0  NLL 3.196              α=0.3  NLL 2.700
-α=0.3  NLL 3.172              α=0.5  NLL 2.267
-α=0.4  NLL 3.322              α=0.7  NLL 1.517
-α=0.5  NLL 3.058
-base (α=1.0)  NLL 0.693
+sobre v9 (destilado)                        sobre v7
+α=0.00  acc 0.8631  NLL 3.196±0.13          α=0.30  acc 0.8747  NLL 2.700
+α=0.30  acc 0.8700  NLL 3.172±0.16          α=0.50  acc 0.8682  NLL 2.267
+α=0.40  acc 0.8659  NLL 3.322±0.16          α=0.70  acc 0.8755  NLL 1.517
+α=0.50  acc 0.8662  NLL 3.058±0.16
+α=1.00 (base)  acc 0.8804  NLL 0.693±0.02
 ```
 
-La serie de v9 **nunca pasa de α=0.5**, y ahí efectivamente la NLL no se mueve.
-La de v7 llega a 0.7 y la calibración **sí** se recupera a medias. La conclusión
-original puede ser un artefacto del rango probado. Queda anotado como hueco.
+La conclusión publicada era «WiSE-FT recupera accuracy pero **no** calibración».
+Pero eso se midió con `d03`, α=0.3 sobre v9, y **la serie de v9 nunca pasa de
+α=0.5** — donde efectivamente la NLL no se mueve. La de v7 llega a 0.7 y ahí la
+NLL **baja de 2.70 a 1.52** con la accuracy plana.
+
+**La conclusión puede ser un artefacto del rango de α probado, no una propiedad
+del merging.** Dos huecos, ambos baratos: las series `wise*` tienen n=1 (solo un
+barajado, sin barras de error) y falta un merge a α≥0.7 sobre v9.
+
+### 7.4 El modelo desplegable, y una ventaja que no existe
+
+`d03` es el único desplegable: termina (0.969) y habla español (99,1 %), a cambio
+de 1,0 punto de accuracy.
+
+Pero **su ventaja «estructural» no existe como capacidad**. Vive solo en
+CasiMedicos-Arg, que está contaminado (622/622 de sus textos están en el corpus),
+y en el régimen donde al base no se le deja terminar. Con presupuesto de
+razonamiento forzado (`--think_budget 2048`), DisTEMIST:
+
+| modelo | sin presupuesto | con presupuesto |
+|---|---:|---:|
+| base | 0.007 *(nulo)* | **0.492** |
+| control | 0.023 | **0.493** |
+| d03 | 0.233 | 0.435 |
+| v9 | 0.294 | 0.346 |
+| v7 | — | **0.156** |
+
+**Cuando el base puede terminar, la ventaja de d03 se evapora.** Base y control
+empatan arriba (p=0.97) y d03 queda 4 puntos por debajo (p=0.011).
+
+**Pero el presupuesto forzado NO es una intervención neutral**, y hay que decirlo
+antes de usar la tabla:
+
+| modelo | JSON utilizable |
+|---|---:|
+| base | 249/250 |
+| control | 249/250 |
+| d03 | 230/250 |
+| v9 | 202/250 |
+| **v7** | **69/250** |
+
+Al base le arregla la tarea; a los SFT se la rompe. Hay **dos regímenes y ninguno
+es la comparación limpia**: sin presupuesto el base no termina y gana d03; con
+presupuesto los SFT pierden el formato y ganan base y control.
 
 ---
 
-## 8. GRPO: RL con recompensa verificable
+## 8. Nueve experimentos para explicar el daño, y qué sobrevivió
 
-Si el SFT no puede superar al base, ¿puede el RL instalar la conducta sin el
-daño? Dos runs, ambos full-parameter con DeepSpeed ZeRO-2 sobre 8 A100.
+| hipótesis | veredicto | evidencia |
+|---|---|---|
+| longitud del razonamiento | descartada | el profesor de 27B gana razonando menos (p50 649 vs 1 768) |
+| idioma | descartado | −1,0 punto, p=0.75 |
+| truncación del base | descartada dos veces | con `max_new` amplio y con 5 semillas |
+| sesgo de clave | corregido, sin efecto | rebarajado por ítem |
+| desajuste prosa↔MCQ | **real pero insuficiente** | v5 lo arregla: +7,5 sobre v4-full |
+| conocimiento de PubMed | **no se aprendió** | `incorpus`: v7 0.8517 contra 0.8602 del base |
+| calidad del profesor | descartada | 27B 2,5 pts mejor → alumno **peor** (0.8631) |
+| variabilidad por semilla | acotada | σ≈0.005 sobre 5 barajados |
+| **la receta** | **real pero menor** | **−0,37 de −1,72** |
 
-La recompensa tiene **ocho componentes** y el que más costó diseñar es el ancla
-de calibración. Dos descartes antes de la versión que corre:
+**El `eval_incorpus` es el más contundente**: se generaron 5 394 preguntas desde
+los abstracts que entraron al corpus. Si el SFT enseñó algo, ahí tendría que
+notarse. El modelo va **peor justo donde vio el material**. Es el experimento que
+justificó sacar PubMed de v9.
 
-1. **KL de grupo**: aporta **gradiente cero**. En GRPO la ventaja se centra
-   dentro del grupo, así que cualquier término constante dentro del grupo se
-   cancela.
-2. **`log π_base(letra)` a secas**: su media es −[KL + H(π_θ)], o sea que
-   minimiza la KL **y la entropía**, colapsando hacia la decisión del base.
-
-Lo que se usa es `log π_base(aᵢ) − log π̂_θ(aᵢ)`, cuya media es −KL exacta.
-
-### Resultados
-
-```
-                    Qwen init    Qwen GRPO   Llama init   Llama GRPO
-original               0.8804       0.8861       0.5370       0.5704
-noto                   0.6054       0.6827       0.1440       0.1554
-terminación             0.778        0.900        1.000        1.000
-think p50                1714         1411          575          511
-NLL                    1.5001       1.7858       6.1936       7.0130
-```
-
-**El RL mueve `noto` +7,7 puntos** — la primera vez que algo mueve esa
-condición. Y sube la terminación de 0.778 a 0.900. **No repara la calibración**:
-la NLL empeora en ambas familias.
-
-Dos hallazgos incómodos, documentados porque conviene no repetirlos:
-
-- **El español era el prefill.** Durante el entrenamiento la métrica de idioma
-  llegó a 0.98; en evaluación, **0.0 %**. El entrenamiento usaba un prefill en
-  español y el prompt de evaluación no. El RL aprendió a *continuar* en español,
-  no a *empezar*. El logit lens lo confirma: el 74,1 % de los tokens médicos
-  intermedios del modelo son ingleses.
-- **La confianza declarada es azar.** AUROC 0.504. La incertidumbre útil sigue
-  estando en el muestreo (SE 0.735), como en 2025.
+**Lo que queda en pie:** el 9B ya sabe casi todo lo que estos corpus pueden
+enseñarle, y mover sus pesos hacia un objetivo externo lo aleja de un óptimo que
+ya ocupaba.
 
 ---
 
-## 9. Los modelos externos: `noto` no es un problema nuestro
+## 9. GRPO: RL con recompensa verificable
 
-19 modelos de 7 familias, pareados en tamaño (7-32B), sobre las mismas
-condiciones.
+Si el SFT no puede superar al base, ¿puede el RL instalar la **conducta** sin el
+**daño**? Dos runs, full-parameter con DeepSpeed ZeRO-2 sobre 8 A100.
+
+### 9.1 La recompensa: ocho componentes, 100 % local
+
+`correccion` es la unidad; todo lo demás se lee como fracción de un acierto.
+
+| # | componente | peso | qué calcula |
+|---|---|---:|---|
+| 1 | `correccion` | 1.0 | +1 según el verificador del formato (letra / texto / V-F / cloze) |
+| 2 | `abstencion` | 1.0 | +t por responder `NS`, **solo** si el ítem lo permite |
+| 3 | `brier` | 0.5 | −(q − 1{correcto})² sobre la confianza declarada |
+| 4 | `idioma` | 0.2 | +1 si la prosa está en español, −1 solo con evidencia **dominante** de inglés |
+| 5 | `formato` | 0.2 | +1 canal cerrado + respuesta + confianza; 0.5 sin confianza; 0.25 si hay respuesta sin cierre |
+| 6 | `presupuesto` | 0.3 | penalización lineal **solo sobre el exceso**, acotada |
+| 7 | `ancla` + `ancla_entropia` | 0.1 + 0.1 | ancla de calibración contra el base |
+| 8 | `consistencia` | 0.3 | bonus AND: mismo `fact_id` en dos formatos y **ambos** aciertan |
+
+Detalles que no se ven en la tabla:
+
+- **La abstención tiene un óptimo explícito.** Con t=0.4 la política óptima
+  abstiene exactamente cuando cree que P(acierto) < 40 %.
+- **El Brier es una scoring rule propia**: declarar siempre 0.99 no es
+  explotable, se castiga en cuanto falla.
+- **El idioma no castiga la ausencia de prosa.** Sin al menos 8 palabras
+  funcionales la evidencia es nula: castigar el silencio empuja a escribir
+  relleno. Y solo cuenta funcionales (`el/la/de/que` contra `the/of/is`), porque
+  el vocabulario clínico es cognado y no discrimina.
+- **El presupuesto nunca premia brevedad**: 10 y 20 tokens con presupuesto 20
+  puntúan igual; 60 puntúa menos. El proyecto ya pagó esa lección (§4.4).
+
+### 9.2 El ancla: dos descartes antes de la versión que corre
+
+Lo que se quiere regularizar es la **distribución** sobre las letras, no los
+pesos: WiSE-FT ya demostró que interpolar pesos recupera accuracy pero no
+calibración.
+
+**Primer descarte — KL de grupo: gradiente cero.** En GRPO la ventaja se centra
+dentro del grupo, así que cualquier término **constante dentro del grupo** se
+cancela. Una KL estimada sobre la distribución empírica de las G rollouts es
+exactamente eso.
+
+**Segundo descarte — y esto estuvo implementado así y era un error.**
+`r_ancla(i) = log π_base(letra_i | x)` sí varía entre hermanos, pero su media
+sobre el grupo es **−[KL(π_θ‖π_base) + H(π_θ)]**: maximizarla minimiza la KL **y
+también la entropía**. No es un bonus anti-colapso —así estaba documentado— sino
+una **penalización de entropía**, cuyo óptimo aislado es una delta sobre el argmax
+del base. Anclaba a la *decisión* del base, no a su *distribución*. Y competía con
+el tripwire de colapso: un componente empujaba hacia lo que otra parte vigilaba.
+
+Comprobado numéricamente con π_base = .55/.25/.12/.05/.03:
+
+| π_θ | E[log π_base] | E[log π_base − log π_θ] |
+|---|---:|---:|
+| π_θ = π_base | −1.1848 | **0.0000** |
+| delta en el argmax del base | **−0.5978** | −0.5978 |
+| uniforme | −2.1213 | −0.5119 |
+
+**Lo que se usa:** `r_ancla(i) = log π_base(aᵢ) − log π̂_θ(aᵢ)`, cuya media es
+−KL(π_θ‖π_base) exacta. Con Laplace α=0.5 sobre π̂ (sin suavizar, un conteo de 1
+sobre G=8 da un −log de 2.079 apoyado en **una** muestra), acotado a [−1,1] y con
+los `NS` y no-parseados **fuera del denominador** — no son «una letra rara», son
+otra cosa.
+
+Y una prueba de regresión que fija la propiedad: un grupo colapsado en el argmax
+del base puntúa **por debajo** de uno que reproduce su distribución (−0.0149
+contra −0.0018).
+
+El ancla apunta **siempre al base**, nunca al checkpoint de inicio: el base es el
+único modelo del proyecto con la calibración intacta (NLL 0.693 contra 1.7-3.2).
+
+### 9.3 Tripwires y canarios
+
+Cinco señales; tres avisan, dos detienen. **Solo el rank 0 las evalúa**: con los
+8 ranks escribiendo el mismo JSONL, una racha de 30 steps se dispararía a los 4
+reales.
+
+| señal | umbral | acción |
+|---|---|---|
+| acuerdo intra-grupo | > 0.95, 30 steps | WARNING colapso de entropía |
+| abstención **injustificada** | > 0.15, 30 steps | WARNING reward hacking |
+| tasa de parseo | < 0.85 tras el step 30 | WARNING |
+| tasa de cierre | plana en el step 60 | **DETENER** + escalada |
+| recompensa media | decreciente 50 steps | **DETENER** + volcado |
+
+«Injustificada» = abstiene en grupos donde la mayoría de los hermanos acertó. La
+abstención **bruta** se loguea sin umbral: abstenerse en grupos divididos es el
+comportamiento deseado.
+
+**Los canarios de generación abierta** existen por un número: `v7` perdió el 68 %
+de DisTEMIST (0.492 → 0.156) mientras EUNACOM apenas caía 1,1 puntos. **El
+accuracy no detecta ese daño.** El pool es 69,8 % elegir-letra, así que el riesgo
+es el mismo: el run se parte en segmentos y entre medias corren DisTEMIST y NUBes
+contra un baseline del checkpoint de partida. Si la caída relativa supera el 25 %,
+se detiene.
+
+Limitación honesta: los canarios **detectan, no previenen**. Si saltan en el paso
+100, se han gastado 100 pasos.
+
+### 9.4 Lo que se midió antes de comprometer GPU
+
+**Colocado contra servidor:**
+
+| modo | s/paso | h por run |
+|---|---:|---:|
+| **colocado** | **520** | **57.8** |
+| servidor (4 vLLM + 4 training) | 630 | 70.0 |
+
+La hipótesis era que la caché KV pequeña del colocado era el cuello de botella.
+**Falsa**: pesa más perder la mitad de las GPUs y sincronizar pesos por red.
+
+**El presupuesto de generación no se puede recortar.** La distribución de think
+de `control` sobre EUNACOM está **censurada en el techo** (p90 = p95 = p99 =
+4096); con 2 560 se truncaría el 32,6 %.
+
+**Aritmética del batch.** `per_device = G = 8` daba OOM: el vocabulario de Qwen3.5
+son ~248k tokens, así que el tensor de logits de `selective_log_softmax` es
+`per_device × 4096 × 248k ≈ 16 GB` en bf16 y otro tanto en fp32. Bajado a 2. Y la
+fórmula previa daba **16 prompts/paso en vez de los 128** configurados.
+
+**La consistencia no se disparaba nunca.** Con 128 prompts muestreados de 15 130,
+la esperanza de que dos hermanos del mismo `fact_id` caigan en el mismo lote es
+**0,34**: el componente existía y estaba muerto. Arreglo: barajar por **unidades**
+manteniendo hermanos contiguos. Medido: **13,69 pares por lote**.
+
+### 9.5 Los dos runs
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| init | `control` (Qwen, top-25 on-policy) | `higia-llama3.1-8b-medical-es-v2` |
+| pasos | 400 | 300 |
+| prefill | **sí, obligatorio** (0 % español) | no (100 % español) |
+| formato | canal nativo `</think>` | markdown `## Final Response` |
+| duración | ~58 h | ~25 h |
+
+**El init del Run 1 no es un cold-start, y eso se dejó por escrito antes de
+lanzar.** El brief pedía «formato domesticado, calibración casi intacta» y **ese
+checkpoint no existe**: ninguno de los candidatos tiene las dos propiedades a la
+vez. `control` tiene 0 % español y terminación 0.768, o sea toda la patología
+conductual por arreglar. El run se parece más a «GRPO sobre el base» que al patrón
+Kimi.
+
+**El montaje de Llama se decidió midiendo, no por analogía** (n=200 sobre el
+propio init):
+
+| qué se midió | resultado | decisión |
+|---|---|---|
+| formato de razonamiento | emite `## Thinking`/`## Final Response` el **98 %** | canal markdown |
+| idioma sin prefill | **100 %** español | **sin prefill** |
+| protocolo `Respuesta:`/`Confianza:` | **25,5 %** / **0,5 %** | `fallback_prosa` |
+| longitud de think | p50 623, p99 1100, max 1101, **sin censura** | presupuesto 800 |
+| truncado a 2048 con T=1.0 | **5,4-6,3 %** | `max_completion_length` 3072 |
+
+**El `fallback_prosa` evita un arranque en frío mortal.** Con solo el 25,5 % de
+los rollouts emitiendo la línea del protocolo, `correccion` (peso 1.0) valdría 0
+en los 8 hermanos: varianza cero, **advantage cero, gradiente cero**. Medido sobre
+una traza real correcta: **+0.200 sin fallback contra +1.200 con él**. Se lee la
+letra solo del cuerpo del `## Final Response`, nunca del razonamiento — ahí el
+patrón engancha con la enumeración de alternativas (§6.4).
+
+### 9.6 Resultados
 
 ```
-         modelo           orig    noto   notoD   Δnoto
-general  qwen27b        0.9056  0.6672  0.9040  -0.238
-NUESTRO  Qwen GRPO      0.8861  0.6827  0.8755  -0.203
-NUESTRO  Qwen base      0.8804  0.6054  0.8820  -0.275
-médico   medgemma27     0.8397  0.2661  0.8600  -0.574
-general  phi4           0.7632  0.2083  0.7933  -0.555
-general  gemma2_27      0.6916  0.1334  0.7290  -0.558
-médico   huatuo8        0.6233  0.1587  0.6542  -0.465
-NUESTRO  Llama GRPO     0.5704  0.1554  0.6159  -0.415
-médico   med42_8        0.5216  0.1277  0.5525  -0.394
-general  llama31_8      0.5142  0.1497  0.5460  -0.365
-médico   openbio8       0.4011  0.1896  0.4011  -0.212
-médico   biomistral7    0.2775  0.1367  0.2799  -0.141
+                    Qwen init    Qwen GRPO      Δ  │  Llama init   Llama GRPO      Δ
+original               0.8804       0.8861   +0.6  │     0.5370       0.5704   +3.3
+shuffle                0.8918       0.8820   −1.0  │     0.5492       0.5850   +3.6
+paraphrase             0.8788       0.8885   +1.0  │     0.5606       0.5826   +2.2
+noto                   0.6054       0.6827   +7.7  │     0.1440       0.1554   +1.1
+noto_distractor        0.8820       0.8755   −0.7  │     0.5679       0.6159   +4.8
+counterfactual         0.9316       0.9300   −0.2  │     0.6230       0.6678   +4.5
+medqa_es               0.8809       0.8607   −2.0  │     0.4736       0.5005   +2.7
+medbullets_es          0.7261       0.7652   +3.9  │     0.4609       0.4304   −3.1
+medxpertqa_es          0.4278       0.4333   +0.6  │     0.2440       0.2352   −0.9
+peru22                 0.8299       0.8346   +0.5  │     0.5121       0.5223   +1.0
+careqa                 0.8989       0.8998   +0.1  │     0.4523       0.4933   +4.1
+
+finished                0.778        0.900         │      1.000        1.000
+think p50                1714         1411         │        575          511
+NLL                    1.5001       1.7858         │     6.1936       7.0130
 ```
 
-Tres lecturas:
+**El RL mueve `noto` +7,7 puntos** — la primera vez que algo mueve esa condición
+en todo el proyecto. Y sube la terminación de 0.778 a 0.900; en las condiciones
+donde casi nunca terminaba (`noto` 0.234, MedXpertQA 0.240) **más que duplica**.
+
+**No repara la calibración**: la NLL empeora en las dos familias. El AUROC de la
+confianza verbalizada queda en **0.504** — azar — contra el criterio de éxito de
+0.65. La curva riesgo-cobertura lo confirma: al 50 % de cobertura la accuracy sube
+**+0.0032**, y el umbral de confianza en la mitad superior es **1.0000**.
+
+**Cero abstenciones explícitas en 1 229 preguntas**, coherente con el
+`frac_abstencion` que estuvo en 0.000 exacto los 400 pasos. El componente 2 no se
+disparó nunca.
+
+### 9.7 Dos hallazgos incómodos
+
+**El español era el prefill.** Durante el entrenamiento la métrica llegó a 0.98;
+en evaluación, **0.0 %**. El checkpoint-300 empieza literalmente con *«Here's a
+thinking process that leads to the correct answer:»*. El entrenamiento usaba
+`--prefill "Analicemos este caso paso a paso."` y el prompt del arnés termina en
+`<think>\n`, **sin prefill**. El RL aprendió a *continuar* en español, no a
+*empezar*.
+
+**La lección de diseño: el componente de idioma nunca vio la condición de
+despliegue.** Si se quiere que el idioma se internalice, el prefill no puede
+estar en el 100 % de los rollouts.
+
+**Y el logit lens lo confirma por dentro.** Tokens médicos en las capas
+intermedias:
+
+| | español | inglés | chino |
+|---|---:|---:|---:|
+| Qwen GRPO | 21,8 % | **74,1 %** | 4,1 % |
+| Llama GRPO | **92,0 %** | 6,6 % | 1,4 % |
+
+**El Qwen de GRPO piensa en inglés.** El veredicto se fija muy pronto en ambos
+(~3 % de la profundidad), pero en Qwen solo 152/1229 preguntas (12 %) muestran
+algún cambio entre capas, contra 530/1229 (43 %) en Llama: **decide de entrada y
+no se mueve.**
+
+### 9.8 La incertidumbre, después del RL
+
+| | Qwen GRPO | Llama GRPO |
+|---|---:|---:|
+| acc greedy | 0.8714 | 0.5688 |
+| acc majvote (4 barajas) | 0.8812 | 0.6111 |
+| `elic_vs_text` | **0.544** | **0.952** |
+| **SE AUROC** | **0.7352** | **0.7113** |
+| SE ECE | 0.0398 | 0.0407 |
+| G-NLL AUROC | 0.6399 | **0.4562** |
+
+**Esto matiza la conclusión de §9.6.** La señal de incertidumbre no se reparó
+*para la confianza verbalizada* (0.504, azar) — pero **la entropía semántica sí
+funciona en los dos** (0.735 y 0.711, ECE 0.04), por encima del criterio de 0.65.
+La incertidumbre existe; no está en lo que el modelo declara, sino en el
+desacuerdo entre barajas, y cuesta K pasadas.
+
+El `elic_vs_text` de 0.544 del Qwen es de los peores de su familia (el resto está
+en 0.79-0.90): declara por texto la misma letra que elige por elicitación solo la
+mitad de las veces. **Salvedad**: esos modelos usan otro formato de prompt, así
+que parte de la diferencia puede ser del parser.
+
+---
+
+## 10. Los modelos externos: `noto` no es un problema nuestro
+
+19 modelos de 7 familias, **pareados en tamaño** (7-32B). Comparar contra un 70B
+confundiría tamaño con todo lo demás. Cuatro de los médicos son 8B exactos sobre
+Llama-3.1, la misma base que nuestro modelo Llama.
+
+```
+         modelo           orig    shuf    para    noto   notoD   cfact   medqa  mxpert    Δnoto
+general  qwen27b        0.9056  0.9081  0.9097  0.6672  0.9040  0.9528  0.9299  0.5700   -0.238
+NUESTRO  Qwen GRPO      0.8861  0.8820  0.8885  0.6827  0.8755  0.9300  0.8607  0.4333   -0.203
+NUESTRO  Qwen base      0.8804  0.8918  0.8788  0.6054  0.8820  0.9316  0.8809  0.4278   -0.275
+médico   medgemma27     0.8397  0.8324  0.8389  0.2661  0.8600  0.8917  0.7695  0.3611   -0.574
+general  mistral24      0.7925  0.7893  0.7901  0.2880  0.7958  0.8493  0.6638  0.3074   -0.504
+general  qwen25_32      0.7722  0.7551  0.7608  0.3222  0.7608  0.8493  0.6033  0.2560   -0.450
+general  phi4           0.7632  0.7453  0.7771  0.2083  0.7933  0.8127  0.6388  0.2834   -0.555
+general  qwen25_14      0.7136  0.7046  0.7136  0.2335  0.7258  0.8029  0.5521  0.2221   -0.480
+general  gemma2_27      0.6916  0.6876  0.6924  0.1334  0.7290  0.8111  0.5533  0.2615   -0.558
+médico   huatuo8        0.6233  0.6200  0.6176  0.1587  0.6542  0.7117  0.5994  0.2637   -0.465
+médico   lingshu7       0.5891  0.5810  0.5850  0.1635  0.6046  0.6881  0.4784  0.2571   -0.426
+NUESTRO  Llama GRPO     0.5704  0.5850  0.5826  0.1554  0.6159  0.6678  0.5005  0.2352   -0.415
+NUESTRO  Llama init     0.5370  0.5492  0.5606  0.1440  0.5679  0.6230  0.4736  0.2440   -0.393
+médico   med42_8        0.5216  0.5085  0.5484  0.1277  0.5525  0.6156  0.4361  0.2199   -0.394
+general  llama31_8      0.5142  0.5142  0.5159  0.1497  0.5460  0.6075  0.4428  0.2101   -0.365
+español  salamandra7i   0.4345  0.4093  0.4443  0.2482  0.4255  0.5057  0.3055  0.2133   -0.186
+médico   openbio8       0.4011  0.3897  0.4182  0.1896  0.4011  0.4585  0.3189  0.2144   -0.212
+médico   biomistral7    0.2775  0.2823  0.3141  0.1367  0.2799  0.3461  0.2824  0.1991   -0.141
+médico†  meditron7      0.1823  0.2132  0.1977  0.1570  0.1774  0.2231      --      --   -0.025
+```
+
+**Cuatro lecturas:**
 
 1. **`noto` hunde a los 19.** Los de Δ pequeño son los que ya estaban cerca del
    azar: no resisten, es que no tenían nada que perder.
-2. **El podio absoluto es nuestro**: 0.683, 0.667 y 0.605. El cuarto es MedGemma
-   con **0.266** — un abismo de 34 puntos.
-3. **El entrenamiento médico específico no ayuda, y a veces estorba.** A 8B:
+2. **Es un déficit específico, no fragilidad genérica.** `shuffle` y `paraphrase`
+   no mueven a nadie (±1 punto en los 19) y `noto_distractor` mantiene el nivel de
+   `original` en todos. Solo se rompe cuando la respuesta verdadera **deja de
+   estar**.
+3. **El podio absoluto es nuestro y del profesor**: 0.683, 0.667 y 0.605. El
+   cuarto es MedGemma con **0.266** — un abismo de 34 puntos. Y el GRPO tiene la
+   **menor caída relativa** de los modelos competentes.
+4. **El entrenamiento médico específico no ayuda, y a veces estorba.** A 8B:
    HuatuoGPT 0.623, nuestro Llama GRPO 0.570, Med42 0.522, el Llama-3.1-Instruct
-   **genérico** 0.514, OpenBioLLM 0.401. Dos modelos médicos quedan por debajo
-   del genérico del que parten.
+   **genérico** 0.514, OpenBioLLM 0.401. **OpenBioLLM y BioMistral quedan por
+   debajo del genérico del que parten.**
+
+### 10.1 Método, y cuatro trampas silenciosas
+
+- **Elicitación, no parseo**: `prompt + generación + "\n\nRespuesta: ("` y se leen
+  las logprobs de `a`–`e`. Un token, sin muestreo. `pred_text` sale `None` en los
+  externos —no emiten los marcadores del proyecto— **sin que eso invalide nada**;
+  pero para ellos no se puede reportar `agree_elic_text`.
+- Cada modelo se renderiza con **su propia `chat_template`**. Con la equivocada la
+  evaluación no falla: **mide mal**.
+
+Las cuatro trampas, todas resueltas:
+
+1. **`max_logprobs`**: la elicitación pide tantas logprobs como ids de letra
+   reconoce el tokenizer. Qwen y Llama dan ≤20; **BioMistral da 21** y vLLM lo
+   rechaza. El motor murió, el padre quedó en `do_wait`: **2 h 12 de GPUs a cero**.
+2. **Instruct sin `chat_template` publicada**: `OpenBioLLM-8B` es Llama-3-Instruct
+   con ajuste médico y su README documenta el formato, pero el repo no incluye la
+   plantilla. Tratarlo como base habría hundido su número por formato.
+3. **`Meditron-7B` escribió 10 ficheros VACÍOS** y el recuento los dio por
+   completos: contexto 2048 (es Llama-2) contra 2419 que pedía el arnés.
+4. **Comentarios dentro de la cadena `MODELOS`** del script: el `for` los partió
+   en palabras y trató «tu», «con», «los» como modelos.
+
+**† meditron7** es un modelo BASE sin `chat_template` (suelo zero-shot, no
+comparable de tú a tú con los instruct) y su contexto no admite las viñetas de
+MedQA/MedXpertQA: esas celdas quedan **sin medir**, no en cero.
 
 ---
 
-## 10. Lo que el proyecto deja en pie
+## 11. Lo que el proyecto deja en pie
 
-1. **El SFT sobre un base fuerte no lo mejora**, y el daño está en la
-   calibración (×2.5 a ×4.6 en NLL), no en la accuracy (−1 a −2 puntos).
+1. **El SFT sobre un base fuerte no lo mejora**, y el daño está en la calibración
+   (×2.5 a ×4.6 en NLL), no en la accuracy (−1 a −2 puntos). Nueve experimentos
+   descartan las explicaciones fáciles; la receta explica un quinto.
 2. **El congelamiento parcial mitiga**: entrenar el 25 % superior recupera casi
-   todo.
-3. **`noto` es un déficit universal**, medido en 19 modelos de 7 familias.
-4. **La incertidumbre barata no funciona**: G-NLL y confianza verbalizada están
-   en el azar; la entropía semántica, entre 0.69 y 0.81.
-5. **El RL mueve `noto`** (+7,7) y la terminación (+12), pero **no la
+   todo el terreno (0.867 contra 0.826 del base).
+3. **WiSE-FT recupera accuracy con coste cero**, y la calibración depende del
+   rango de α — la conclusión original se midió solo hasta α=0.5.
+4. **`noto` es un déficit universal**, medido en 19 modelos de 7 familias, y es
+   **específico**: `shuffle`, `paraphrase` y `noto_distractor` no mueven a nadie.
+5. **La incertidumbre barata no funciona** (G-NLL y confianza verbalizada en el
+   azar) y **la de muestreo sí** (entropía semántica 0.69-0.81 en 19 modelos).
+6. **El RL mueve `noto`** (+7,7) y la terminación (+12), pero **no la
    calibración**.
-6. **CareQA no es un benchmark limpio**: el 76,8 % de sus preguntas está
-   literalmente dentro de HEAD-QA.
+7. **CareQA no es un benchmark limpio**: el 76,8 % está dentro de HEAD-QA.
 
-## 11. Lo que falta, y no lo arregla el cómputo
+## 12. Lo que falta, y no lo arregla el cómputo
 
 - **Baseline humano en `noto`.** Si los médicos también caen 30-50 puntos, el
   hallazgo es sobre el formato de pregunta; si no caen, es sobre los modelos. Sin
   esto, el resultado central se queda sin interpretar.
-- **Fiabilidad interevaluador** de los 1 228 counterfactual: hoy hay un juicio
-  por ítem, sin anotador ni segunda lectura.
+- **Fiabilidad interevaluador** de los 1 228 counterfactual: hoy hay un juicio por
+  ítem, sin anotador ni segunda lectura ni kappa.
 - **Modelos frontera por API** (GPT, Claude, Gemini).
 - **El counterfactual sale más fácil que el original** (+4,4 a +9,7 en las cuatro
   corridas), al revés de lo que predice el diseño. La causa probable son los 49
-  parches, que al desambiguar quitaron dificultad que el original sí tiene.
+  parches: al desambiguar quitaron dificultad que el original sí tiene.
+- **La contradicción 944/986** sigue en pie, y los ítems duplicados inflan la
+  correlación: todos los intervalos de confianza actuales están mal por tratarlos
+  como independientes.
+- **Ablaciones de la recompensa GRPO** y semillas repetidas de entrenamiento.
 
 ---
 
-## 12. Estructura del árbol
+## 13. Infraestructura: los fallos que costaron horas
+
+Casi todos produjeron **resultados plausibles en vez de errores**. Por eso cada
+uno terminó convertido en un abort explícito.
+
+| fallo | coste | arreglo |
+|---|---|---|
+| `/` al 99 % por la caché de vLLM | **3 colas perdidas** con ficheros vacíos y marcador de «TERMINADO» | cachés a `/data` y abort si quedan <15 G |
+| `save_only_model=True` | 14 h: los checkpoints no eran reanudables | `False`, con la nota de por qué |
+| falta `preprocessor_config.json` | el segmento 100→400 no dio un paso | callback que lo copia a cada checkpoint |
+| tripwire sin aparear | **8 h**: detuvo un run que mejoraba (+0.034, t=+4.89) | compara contra la misma posición del pool una época antes |
+| `max_logprobs` de BioMistral | **2 h 12** de GPUs a cero | derivado del tokenizer |
+| `EngineCore` huérfanos | 3 veces, ~75 GB/GPU retenidos | espera a que la memoria baje antes de cargar |
+| `flash-linear-attention` ausente | un paso del optimizer sin terminar en 14 min | dependencia obligatoria, no opcional |
+| `${CANARIOS:-...}` con valor vacío | línea base inútil | `${CANARIOS-...}`, sin los dos puntos |
+
+**La lección metodológica es más general que cualquiera de ellos**: durante buena
+parte del proyecto los encadenamientos esperaron **marcadores de texto**, que solo
+prueban que el script llegó al final, no que hiciera su trabajo. Ahora las colas
+**cuentan líneas**.
+
+---
+
+## 14. Estructura del árbol y trampas de nomenclatura
 
 ```
 higia/
@@ -536,18 +1228,23 @@ higia/
 └── docs/             READMEs originales de cada proyecto
 ```
 
-**`ckpt` y `data` son symlinks**: los pesos viven en `/data/higia_train/ckpts/`
-y nunca se movieron. Los `.sh` en `models/*/train/` son **copias de evidencia**
-que congelan los hiperparámetros del run, no ejecutables.
+**`ckpt` y `data` son symlinks**: los pesos viven en `/data/higia_train/ckpts/` y
+nunca se movieron. Los `.sh` en `models/*/train/` son **copias de evidencia** que
+congelan los hiperparámetros del run, no ejecutables.
 
-### Trampas ya resueltas — no volver a deducirlas
+### Cinco trampas ya resueltas — no volver a deducirlas
 
 1. El nombre del archivo de corpus **va corrido un número** respecto de la
-   etiqueta (`…_v2.json` = corpus v1).
-2. **No existe corpus v3.**
-3. Los dos repos Qwen de abril **estaban intercambiados**: `-medical-es` es el
-   corpus grande y `-dataset-v2` el chico.
+   etiqueta: `…_v2.json` = corpus **v1** (176 483), `…_v3.json` = corpus **v2**
+   (658 922). Solo `…_v4.json` coincide.
+2. **No existe corpus v3.** El sufijo `-v3` en repos de HF es la versión de la
+   *configuración*.
+3. **Los dos repos Qwen de abril estaban intercambiados**: `-medical-es` es el
+   corpus **grande** y `-dataset-v2` el **chico**.
 4. **Los tags de UQ no siguen la etiqueta de corpus**: los artefactos con tag
-   `qwen_v1` están en `models/qwen35-9b_v2_corpus-grande/`.
+   `qwen_v1` están en `models/qwen35-9b_v2_corpus-grande/`. Es consecuencia de (3).
 5. **`top25` y `nohead` son variantes de congelamiento, no de datos**: los cinco
    runs sobre v4 comparten el mismo corpus de 119 455.
+
+Y una que no es de nomenclatura pero muerde igual: **`--n K` toma un prefijo**, y
+las preguntas vienen ordenadas por especialidad. Para submuestrear, `submuestra.py`.
