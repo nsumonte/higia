@@ -30,6 +30,9 @@ inferencia y no medición, se dice.
   · A.3 las 4 corridas de GRPO × 11 conjuntos · A.4 los 19 modelos × 10 conjuntos
   · A.5 la matriz de 6 condiciones · A.6 generación abierta · A.7 dónde está cada cosa
 
+**[Apéndice B — Interpretabilidad](#apéndice-b--interpretabilidad-logit-lens-j-lens-y-probing)**
+  · B.1 logit lens · B.2 J-lens (jacobian lens): las tres fases · B.3 probe por capas
+
 ---
 
 ## 1. El punto de partida: dos corpus y una partición de Bloom
@@ -1053,7 +1056,7 @@ thinking process that leads to the correct answer:»*. El entrenamiento usaba
 despliegue.** Si se quiere que el idioma se internalice, el prefill no puede
 estar en el 100 % de los rollouts.
 
-**Y el logit lens lo confirma por dentro.** Tokens médicos en las capas
+**Y el logit lens lo confirma por dentro** (detalle completo en el [Apéndice B](#apéndice-b--interpretabilidad-logit-lens-j-lens-y-probing)). Tokens médicos en las capas
 intermedias:
 
 | | español | inglés | chino |
@@ -1468,3 +1471,223 @@ esa fila no ordena y no debe usarse para comparar.
 | la suite de 6 condiciones + revisión clínica | `nsumonte/eunacom-variantes` |
 | pool de RL y held-out | `nsumonte/higia-grpo-pool` |
 | benchmarks traducidos | `nsumonte/higia-benchmarks-es` |
+
+---
+
+# Apéndice B — Interpretabilidad: logit lens, J-lens y probing
+
+Tres herramientas distintas, que se confunden fácilmente porque las tres
+«proyectan capas a vocabulario». Lo que leen **no es lo mismo**.
+
+| herramienta | qué lee | dónde vive |
+|---|---|---|
+| **logit lens** | proyecta `h_l` con el unembed: *qué predeciría el modelo ahora* | `shared/uq/logit_lens_v2.py` |
+| **J-lens** (jacobian lens) | transporta `h_l` con el Jacobiano medio y suma sobre posiciones **futuras**: *qué está dispuesto a decir más adelante, aunque no lo verbalice* | `shared/jlens/` |
+| **probe por capas** | dónde se «cristaliza» el veredicto y en qué idioma piensa | `shared/uq/probe_layerwise.py` |
+
+```
+logit lens:  lens_l(h) = unembed(h_l)
+J-lens:      J_l = E_corpus[ ∂h_final / ∂h_l ]      # [d_model, d_model]
+             lens_l(h) = unembed( J_l @ h )
+```
+
+## B.1 El logit lens: qué se guarda y qué dijo
+
+Por pregunta, arrays de `(tokens × capas)` — típicamente 1024 × 33:
+
+| campo | qué es |
+|---|---|
+| `entropy` | entropía de la distribución proyectada en cada capa |
+| `kl_to_final` | KL de cada capa contra la salida final: **dónde se cristaliza la respuesta** |
+| `p_es_target` / `p_en_target` / `p_zh_target` | probe trilingüe: en qué idioma está el token médico en cada capa |
+| `baseline_score_mean`, `pair_score_mean` | puntuaciones del probe |
+| `gen_ids`, `gen_tokens_str`, `medical_tokens`, `sections`, `seq_logprobs` | la generación y su segmentación |
+
+Son 2,0 GB por modelo. **Los hidden states en bruto no se guardan**: serían
+1024 × 33 × 4096 floats por pregunta, dos órdenes de magnitud más, y el análisis
+se hace sobre estas proyecciones.
+
+**El hallazgo, sobre los dos modelos de GRPO** (1 229 preguntas cada uno):
+
+| | español | inglés | chino |
+|---|---:|---:|---:|
+| Qwen GRPO | 21,8 % | **74,1 %** | 4,1 % |
+| Llama GRPO | **92,0 %** | 6,6 % | 1,4 % |
+
+**El Qwen de GRPO piensa en inglés por dentro**, no solo genera en inglés sin el
+prefill. Es la confirmación mecanicista de §9.7.
+
+Y el veredicto se fija **muy pronto** en ambos (~3 % de la profundidad), pero con
+una diferencia: en Qwen solo **152/1229** preguntas (12 %) muestran algún cambio
+de veredicto entre capas, contra **530/1229** (43 %) en Llama. El Qwen decide de
+entrada y no se mueve.
+
+*(Las columnas `out_lang_*` del CSV salen vacías: el detector fastText se
+desactivó para no descargar un modelo externo, y `compute_uq.py` no lo usa. El
+dato de idioma válido es el interno.)*
+
+## B.2 El J-lens: qué es y por qué se montó
+
+Implementación del método de *"Verbalizable Representations Form a Global
+Workspace in Language Models"* (Anthropic, 2026-07) sobre Qwen3.5-9B.
+
+La diferencia con el logit lens no es de grado: el J-lens **transporta** la
+activación con el Jacobiano medio y suma sobre posiciones futuras, así que lee
+**disposiciones hacia salida futura**, no la predicción del token siguiente.
+
+### Fase 0 — tres riesgos que podían matar el proyecto, descartados
+
+| riesgo | resultado |
+|---|---|
+| layout multimodal no detectable / forward text-only roto | `AutoModelForCausalLM` devuelve la variante de solo texto, 427 tensores, **sin torre visual** |
+| el gradiente no atraviesa las 24 capas de atención lineal (Gated DeltaNet) | `‖g‖ = 2.52e+03`, finito y no nulo, cruzando las 32 capas |
+| el kernel de GDN libera su estado y `retain_graph` no sobrevive N backwards | repetir el pass 0 tras N backwards da `max\|dif\| = 0.000e+00` **exacto** |
+
+**La clave de los dos últimos es contraintuitiva**: en ese venv **no están
+instalados `causal_conv1d` ni `fla`**, así que transformers cae en las
+implementaciones de PyTorch puro → autograd limpio, cero kernels custom. Es el
+atajo que una implementación en MLX no tuvo, y que la obligó a escribir un
+backward en Metal.
+
+> **No instalar `fla` en el venv que fitea la lente** sin re-verificar ese
+> tercer riesgo. Y nótese la tensión con §13: para **entrenar** Qwen3.5, `fla`
+> es obligatorio (sin él un paso del optimizer no termina en 14 minutos). Son
+> dos entornos con requisitos opuestos.
+
+### Sanity checks
+
+**Numérico**: la diagonal media de `J_l` crece hacia la identidad al acercarse a
+la capa objetivo, como predice la teoría para un residual stream.
+
+| capa | ‖J‖/√d | diag media | offdiag media |
+|---|---:|---:|---:|
+| L08 | 1.302 | 0.207 | −4.0e−06 |
+| L16 | 1.283 | 0.511 | −4.8e−06 |
+| L24 | 1.276 | 1.011 | −2.4e−07 |
+| L28 | 1.191 | 1.050 | −6.0e−06 |
+
+**Semántico**, con un fit de solo 4 prompts — y muestra el efecto central del
+método, que el contenido esté activo mientras la salida real es una palabra
+función:
+
+```
+'Fact: The currency used in the country shaped like a boot is'
+  J-lens  L28: 'euro' | 'euros' | 'Euro' | '欧元' | 'EUR'      <- top-1 correcto
+  logit   L28: 'called' | 'euros' | 'Euro' | 'euro' | 'EUR'   <- top-1 es forma superficial
+  modelo  L31: 'the' | 'called' | 'not' | 'known'             <- "euro" nunca se verbaliza
+```
+
+### Fase 1 — el J-lens lee contenido mucho antes que el logit lens
+
+| capa | acc J-lens | acc logit | MRR J-lens | MRR logit |
+|---|---:|---:|---:|---:|
+| L08 | **13.6 %** | 3.4 % | 0.210 | 0.095 |
+| L12 | **18.6 %** | 3.4 % | 0.259 | 0.105 |
+| L16 | **20.3 %** | 1.7 % | 0.268 | 0.107 |
+
+El corpus de fiteo se eligió cerrando un 2×2 de idioma × dominio: `es_med`
+(prosa médica del corpus v4, la de trabajo), `en_wiki` (el de todas las lentes
+publicadas), `es_wiki` y `en_med`. Y se comprobó que **100 prompts bastan**,
+ampliando a 300.
+
+### Fase 2 — el J-lens localiza el SFT parcial
+
+`top25` contra completo es una **ablación estricta**: mismo LR, corpus, épocas y
+longitud; solo cambia el congelamiento. Diferencia `full − top25` con jackknife
+pareado, n=300:
+
+| capa | dif | dif/SE | veredicto |
+|---|---:|---:|---|
+| L00 | +0.322 | **40.4** | completo cambia más |
+| L08 | +0.168 | **31.5** | completo cambia más |
+| L16 | +0.071 | **18.0** | completo cambia más |
+| L20 | +0.003 | 1.9 | indistinguible ← **cruce** |
+| L22 | −0.014 | **−12.4** | top25 cambia más |
+| L24 | −0.015 | **−17.0** | top25 cambia más |
+| L30 | +0.008 | **22.8** | completo cambia más |
+
+**`top25` no cambia más «por encima del límite» sino en una banda estrecha
+L22–L26**; de L28 arriba vuelve a ganar el completo. **El cambio se acumula hacia
+abajo, no hacia donde se entrenó** — y tiene explicación: como
+`J_l = E[∏_{k>l} ∂h_k/∂h_{k-1}]`, la Jacobiana de una capa baja acumula la
+perturbación de *todos* los bloques de arriba, mientras `J_30` involucra uno solo.
+
+**La prueba fuerte**, con la predicción hecha **antes** de mirar los datos: si el
+cruce es una lectura de dónde se entrenó, debe moverse con el límite.
+
+| arm | límite de congelamiento | cruce medido | desfase |
+|---|---|---:|---:|
+| top10 | L29 | **25.8** | +3.2 capas |
+| top25 | L24 | **20.1** | +3.9 capas |
+| top50 | L16 | **sin cruce** | — |
+
+**Dos de tres**, y en el orden correcto con desfase consistente. La excepción
+tiene explicación medida: `top50` concentra solo un 2,5 % más de ΔW por capa.
+
+### Fase 3 — el experimento estrella salió negativo, y los controles lo sostienen
+
+**La pregunta**: ¿considera el modelo en silencio la alternativa correcta antes
+de verbalizar una incorrecta? Sobre 1 129 ítems de EUNACOM (excluidos los 100
+usados para fitear la lente), de los que el modelo acierta 988 y falla 141.
+
+**Modo letra — negativo.** Recuperación sobre los 141 fallos: **17,0 % a 24,1 %**
+según la capa. **La tasa base** —responder siempre la letra más frecuente— es
+**29,1 %**. Nunca la supera. Y L08–L18 dan exactamente el mismo valor en cuatro
+capas: el readout elige siempre la misma letra.
+
+**El detector parecía el resultado útil, hasta el control.** Marcando los ítems
+donde la lente discrepa de la respuesta, P(error) sube de 12,5 % a 30,4 %: lift
+2,4×, capturando el 41 % de los fallos al marcar el 17 % de los ítems. Pero:
+
+| capa | lift J-lens | lift **logit lens** |
+|---|---:|---:|
+| L20 | 1.52× | **1.99×** |
+| L24 | 1.97× | **2.39×** |
+| L26 | 2.28× | 2.21× |
+| L30 | 2.43× | 2.38× |
+
+**El logit lens iguala o supera al J-lens en todas las capas.** Es un hallazgo
+sobre desacuerdo entre representación interna y salida, **no sobre este método**.
+
+**Dos controles del negativo**, ambos pasados:
+
+- **Ventana de fiteo**: la lente era de 128 tokens y los prompts MCQ tienen
+  mediana 168, leídos en la última posición — fuera de distribución. Se refiteó a
+  256 (a esa longitud la memoria pasa de 49 a 98 GB y `dim_batch=16` da OOM).
+  **Da lo mismo.**
+- **Diseño de la sonda**: las letras son fichas sin contenido y el J-lens gana
+  leyendo conceptos. Se repitió leyendo el primer token del **texto** de cada
+  alternativa, descartando ítems donde dos comparten prefijo — quedan 370 de
+  1 129, **porque en medicina las alternativas se parecen mucho**. Salió **peor**:
+  accuracy 17-33 % contra base 29,5 %, lift 0.79-1.07×.
+
+**Para leer la letra, el logit lens es mejor**: 73,6 % contra 60,6 % en L20.
+Coherente con lo que es cada herramienta — leer el token siguiente es para lo que
+sirve el logit lens; el J-lens lee disposiciones hacia salida *futura*.
+
+### Qué queda del J-lens
+
+Un **negativo bien controlado** —el modelo no «sabe en silencio» la respuesta que
+no dice, al menos no de forma legible por este método— y un **positivo
+metodológico**: el J-lens localiza dónde el fine-tuning cambió el transporte, con
+un cruce que sigue al límite de congelamiento en dos de tres arms. Eso es una
+herramienta de diagnóstico de fine-tuning, que es un uso distinto del que motivó
+el método original.
+
+## B.3 El probe por capas
+
+`probe_layerwise.py` sobre los pkl del greedy, 1 229 preguntas por modelo.
+Produce `per_question.csv`, `probe_arrays.npz` y cinco figuras:
+`sonda1_crystallization`, `sonda2_heatmap`, `sonda3_trilingual`,
+`sonda3b_language_trajectory` y `sonda4_verdict`.
+
+Los resultados están en §B.1 (son la misma medición leída de otra forma) y los
+artefactos completos en `nsumonte/higia-uq-hidden-states`.
+
+## B.4 Corrección
+
+En una revisión anterior de este proyecto se afirmó que **no existía jacobian
+lens en el código**. Era incorrecto: la búsqueda se hizo sobre `shared/uq/`,
+`shared/tools/` y `eunacom_variantes/`, y **`shared/jlens/` no se miró** — son
+39 ficheros con tres fases de experimentos documentadas en su propio
+`EXPERIMENTOS.md`.
