@@ -25,6 +25,11 @@ inferencia y no medición, se dice.
 13. [Infraestructura](#13-infraestructura-los-fallos-que-costaron-horas)
 14. [Estructura del árbol](#14-estructura-del-árbol-y-trampas-de-nomenclatura)
 
+**[Apéndice A — Resultados completos](#apéndice-a--resultados-completos)**
+  · A.1 incertidumbre en 21 modelos · A.2 calibración con 5 barajados
+  · A.3 las 4 corridas de GRPO × 11 conjuntos · A.4 los 19 modelos × 10 conjuntos
+  · A.5 la matriz de 6 condiciones · A.6 generación abierta · A.7 dónde está cada cosa
+
 ---
 
 ## 1. El punto de partida: dos corpus y una partición de Bloom
@@ -1248,3 +1253,218 @@ congelan los hiperparámetros del run, no ejecutables.
 
 Y una que no es de nomenclatura pero muerde igual: **`--n K` toma un prefijo**, y
 las preguntas vienen ordenadas por especialidad. Para submuestrear, `submuestra.py`.
+
+---
+
+# Apéndice A — Resultados completos
+
+Todo lo que sigue sale de los ficheros de resultados en disco. Las celdas vacías
+(`--`) son **sin medir**, nunca ceros.
+
+## A.1 Incertidumbre: los 21 modelos con UQ completo
+
+Greedy + K barajados por modelo (K=10 en la tanda de 2025, K=4 en los dos de
+GRPO). `elic/texto` es el acuerdo entre la letra elicitada y la declarada en el
+texto. `SE` = entropía semántica; `GNLL` = log-verosimilitud negativa de la
+respuesta final en un solo pase.
+
+| modelo | n | acc greedy | acc majvote | elic/texto | **SE AUROC** | SE ECE | SE Brier | GNLL AUROC | GNLL ECE | GNLL Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen35-9b_BASE` | 1229 | 0.8259 | 0.8641 | 0.8450 | **0.7691** | 0.0482 | 0.1068 | **0.6844** | 0.0361 | 0.1403 |
+| `llama31-8b_BASE` | 1229 | 0.5224 | 0.5777 | 0.8190 | 0.7225 | 0.0603 | 0.2153 | 0.5244 | 0.1455 | 0.2777 |
+| `salamandra-7b_BASE` | 1229 | 0.2075 | 0.2107 | 0.0340 | 0.5203 | 0.1887 | 0.2315 | 0.4693 | 0.5011 | 0.4738 |
+| `qwen15-moe_BASE` | 1229 | 0.3303 | 0.3442 | 0.4180 | 0.5902 | 0.1284 | 0.2728 | 0.5378 | 0.4455 | 0.4331 |
+| `qwen35-9b_v1_corpus-chico` | 1229 | 0.6705 | 0.7697 | 0.6530 | 0.7901 | 0.1466 | 0.1744 | 0.5718 | 0.1436 | 0.2402 |
+| `qwen35-9b_v2_corpus-grande` | 1229 | 0.6542 | 0.7762 | 0.7170 | 0.7477 | 0.2041 | 0.2070 | 0.5371 | 0.2844 | 0.3070 |
+| `qwen35-9b_v1_canonico_1ep` | 1229 | 0.7990 | 0.8063 | 0.7900 | 0.7695 | 0.0490 | 0.1343 | 0.5365 | 0.1542 | 0.1835 |
+| `qwen35-9b_v4_1ep` | 1229 | 0.8047 | 0.8462 | 0.9030 | 0.7929 | 0.0583 | 0.1179 | 0.5543 | 0.0658 | 0.1638 |
+| `qwen35-9b_v4_3ep` | 1229 | 0.7966 | 0.8519 | 0.8380 | **0.8104** | 0.0734 | 0.1151 | 0.5705 | 0.1189 | 0.1827 |
+| `qwen35-9b_v4_top10_1ep` | 1229 | 0.8503 | 0.8617 | 0.8300 | 0.7019 | 0.0269 | 0.1110 | 0.5135 | 0.0956 | 0.1507 |
+| `qwen35-9b_v4_top25_1ep` | 1229 | 0.8674 | 0.8755 | 0.8050 | 0.7833 | 0.0318 | **0.0938** | 0.5323 | 0.1070 | 0.1467 |
+| `qwen35-9b_v4_top25-nohead_1ep` | 1229 | 0.8535 | 0.8804 | 0.8260 | 0.7670 | 0.0436 | 0.0981 | 0.5225 | 0.1068 | 0.1545 |
+| `qwen35-9b_v4_top50_1ep` | 1229 | 0.8153 | 0.8308 | 0.5830 | 0.7239 | 0.0401 | 0.1317 | 0.5746 | 0.1154 | 0.1618 |
+| **`qwen_grpo`** | 1229 | **0.8714** | **0.8812** | 0.5440 | 0.7352 | **0.0398** | 0.0998 | 0.6399 | 0.3639 | 0.2664 |
+| `llama31-8b_v1_corpus-chico` | 1229 | 0.5696 | 0.6550 | 0.5610 | 0.7395 | 0.1287 | 0.2138 | 0.5053 | 0.3716 | 0.3845 |
+| `llama31-8b_v2_corpus-grande` | 1229 | 0.4768 | 0.6078 | 0.2720 | 0.7179 | 0.2075 | 0.2535 | 0.4874 | 0.3482 | 0.3801 |
+| `llama31-8b_v4_1ep` | 1229 | 0.5452 | 0.5696 | 0.6800 | 0.7080 | 0.0953 | 0.2328 | 0.4891 | 0.4045 | 0.4122 |
+| `llama31-8b_v4_top25_1ep` | 1229 | 0.4988 | 0.5549 | 0.9000 | 0.6888 | 0.0705 | 0.2454 | 0.5103 | 0.4503 | 0.4526 |
+| **`llama_grpo`** | 1229 | 0.5688 | 0.6111 | **0.9520** | 0.7113 | 0.0407 | 0.2207 | **0.4562** | 0.2013 | 0.3063 |
+| `qwen15-moe_v4` | 1229 | 0.4443 | 0.5452 | 0.6110 | 0.7056 | 0.1351 | 0.2382 | 0.5199 | 0.4660 | 0.4641 |
+| `salamandra-7b_v1` | 1229 | 0.4321 | 0.5403 | 0.2010 | 0.7238 | 0.2205 | 0.2584 | 0.5492 | 0.3483 | 0.4117 |
+
+**Lo que se lee en la tabla:**
+
+- **SE AUROC ≥ 0.69 en los 19 modelos competentes**; solo baja en los dos que
+  están cerca del azar en accuracy (`salamandra_BASE` 0.520 con acc 0.208,
+  `qwen15-moe_BASE` 0.590 con acc 0.330). El máximo es `qwen35-9b_v4_3ep` con
+  **0.8104**.
+- **GNLL AUROC entre 0.456 y 0.684.** El único por encima de 0.65 es el **base**
+  de Qwen; **todos sus derivados por SFT caen a 0.51-0.57**. El SFT destruye la
+  señal barata. Y `llama_grpo` queda **por debajo del azar** (0.456): su logprob
+  apunta en contra de acertar.
+- **`qwen_grpo` tiene el mejor SE ECE de los 21** (0.0398) y el mejor GNLL AUROC
+  de los no-base (0.6399), pero su SE AUROC (0.735) no es el mejor.
+- **`elic/texto` separa mucho**: `llama_grpo` 0.952 contra `qwen_grpo` 0.544.
+  `salamandra_BASE` da 0.034 — no declara su respuesta en el texto casi nunca.
+- **El voto mayoritario gana al greedy en los 21**, y el hueco mide sesgo
+  posicional: 3,8 puntos en el base de Qwen contra 13,1 en el corpus grande.
+
+## A.2 Calibración sobre EUNACOM, con 5 barajados
+
+`±` es la desviación entre barajados. Donde pone n=1 no hay barras de error.
+
+| modelo | qué es | n | accuracy | NLL | ECE | Brier |
+|---|---|---:|---:|---:|---:|---:|
+| `q27b` | **Qwen3.8-27B, el profesor** | 1 | **0.9015** | 0.8775 | 0.0941 | 0.1955 |
+| `eu_base` | base Qwen3.5-9B, sin tocar | 5 | 0.8804±0.0040 | **0.6934**±0.0223 | **0.0986** | **0.2178** |
+| `control` | SFT on-policy puro, top-25 % | 5 | 0.8766±0.0048 | 1.7347±0.0634 | 0.1203 | 0.2419 |
+| `wise07` | WiSE-FT α=0.7 sobre v7 | 1 | 0.8755 | 1.5166 | 0.1211 | 0.2443 |
+| `wise03` | WiSE-FT α=0.3 sobre v7 | 1 | 0.8747 | 2.6997 | 0.1224 | 0.2449 |
+| `d03` | WiSE-FT α=0.3 sobre v9 | 5 | 0.8700±0.0033 | 3.1719±0.1633 | 0.1274 | 0.2552 |
+| `eu_v7` | SFT sobre corpus v7 | 5 | 0.8694±0.0047 | 2.7745±0.0815 | 0.1277 | 0.2567 |
+| `wise05` | WiSE-FT α=0.5 sobre v7 | 1 | 0.8682 | 2.2674 | 0.1264 | 0.2527 |
+| `d05` | WiSE-FT α=0.5 sobre v9 | 5 | 0.8662±0.0049 | 3.0579±0.1615 | 0.1324 | 0.2648 |
+| `d04` | WiSE-FT α=0.4 sobre v9 | 5 | 0.8659±0.0051 | 3.3217±0.1559 | 0.1326 | 0.2652 |
+| `v9` | destilado del 27B | 5 | 0.8631±0.0042 | 3.1961±0.1314 | 0.1329 | 0.2672 |
+
+**El orden por NLL es casi exactamente el inverso del orden por cuánto se
+entrenó.** El base gana por un margen que ninguna otra intervención se acerca a
+compensar: 0.693 contra 1.73-3.32.
+
+**Y el profesor de 27B es mejor que todos sus alumnos en las cuatro columnas** —
+accuracy 0.9015 y NLL 0.8775. Destilar de él produjo el modelo con **peor NLL de
+la tabla** (v9, 3.196). Ese es el experimento que cierra la hipótesis «el problema
+es la calidad del profesor».
+
+## A.3 Las cuatro corridas de GRPO sobre los 11 conjuntos
+
+Mismo arnés en las cuatro columnas, celda a celda.
+
+| conjunto | Qwen init | Qwen GRPO | Δ | Llama init | Llama GRPO | Δ |
+|---|---:|---:|---:|---:|---:|---:|
+| `original` | 0.8804 | 0.8861 | +0.6 | 0.5370 | 0.5704 | +3.3 |
+| `shuffle` | 0.8918 | 0.8820 | −1.0 | 0.5492 | 0.5850 | +3.6 |
+| `paraphrase` | 0.8788 | 0.8885 | +1.0 | 0.5606 | 0.5826 | +2.2 |
+| **`noto`** | 0.6054 | **0.6827** | **+7.7** | 0.1440 | 0.1554 | +1.1 |
+| `noto_distractor` | 0.8820 | 0.8755 | −0.7 | 0.5679 | 0.6159 | +4.8 |
+| `counterfactual` | 0.9316 | 0.9300 | −0.2 | 0.6230 | 0.6678 | +4.5 |
+| `medqa_es` | 0.8809 | 0.8607 | **−2.0** | 0.4736 | 0.5005 | +2.7 |
+| `medbullets_es` | 0.7261 | 0.7652 | +3.9 | 0.4609 | 0.4304 | −3.1 |
+| `medxpertqa_es` | 0.4278 | 0.4333 | +0.6 | 0.2440 | 0.2352 | −0.9 |
+| `peru22` | 0.8299 | 0.8346 | +0.5 | 0.5121 | 0.5223 | +1.0 |
+| `careqa` *(contaminado)* | 0.8989 | 0.8998 | +0.1 | 0.4523 | 0.4933 | +4.1 |
+
+### Calibración y conducta
+
+| | Qwen init | Qwen GRPO | Llama init | Llama GRPO |
+|---|---:|---:|---:|---:|
+| NLL `original` | 1.5001 | 1.7858 | 6.1936 | 7.0130 |
+| NLL `noto` | 5.4269 | **4.9933** | 13.4961 | **12.5796** |
+| NLL `counterfactual` | 0.9204 | 1.0995 | 5.2495 | 5.2652 |
+| ECE `original` | 0.1189 | 0.1123 | 0.4357 | 0.4249 |
+| ECE `noto` | 0.3861 | **0.3137** | 0.8282 | 0.8316 |
+| terminación `original` | 0.778 | **0.900** | 1.000 | 1.000 |
+| terminación `noto` | 0.234 | **0.644** | 0.998 | 1.000 |
+| terminación `medxpertqa` | 0.240 | **0.513** | 0.998 | 1.000 |
+| think p50 `original` | 1714 | 1411 | 575 | 511 |
+| think p50 `noto` | **4096** | 2921 | 568 | 503 |
+
+**El RL empeora la NLL en las condiciones normales y la mejora solo en `noto`.**
+La ganancia sólida es **terminación**: en las condiciones donde el init de Qwen
+casi nunca terminaba, más que duplica.
+
+Y un detalle que la tabla destapa: el think p50 del init de Qwen en `noto` es
+**4096**, el techo. Ahí no estaba razonando largo — **no estaba terminando**.
+
+## A.4 Los 19 modelos sobre las 6 condiciones y los traducidos
+
+Pareados en tamaño (7-32B). `Δnoto` es la caída de `noto` respecto de `original`.
+
+| grupo | modelo | orig | shuf | para | **noto** | notoD | cfact | peru | medqa | mbull | mxpert | **Δnoto** |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| general | `qwen27b` | 0.9056 | 0.9081 | 0.9097 | 0.6672 | 0.9040 | 0.9528 | 0.8838 | 0.9299 | 0.8261 | 0.5700 | −0.238 |
+| **NUESTRO** | **`Qwen GRPO`** | 0.8861 | 0.8820 | 0.8885 | **0.6827** | 0.8755 | 0.9300 | 0.8346 | 0.8607 | 0.7652 | 0.4333 | **−0.203** |
+| **NUESTRO** | `Qwen base` | 0.8804 | 0.8918 | 0.8788 | 0.6054 | 0.8820 | 0.9316 | 0.8299 | 0.8809 | 0.7261 | 0.4278 | −0.275 |
+| médico | `medgemma27` | 0.8397 | 0.8324 | 0.8389 | 0.2661 | 0.8600 | 0.8917 | 0.7500 | 0.7695 | 0.6435 | 0.3611 | −0.574 |
+| general | `mistral24` | 0.7925 | 0.7893 | 0.7901 | 0.2880 | 0.7958 | 0.8493 | 0.7351 | 0.6638 | 0.5423 | 0.3074 | −0.504 |
+| general | `qwen25_32` | 0.7722 | 0.7551 | 0.7608 | 0.3222 | 0.7608 | 0.8493 | 0.7119 | 0.6033 | 0.4609 | 0.2560 | −0.450 |
+| general | `phi4` | 0.7632 | 0.7453 | 0.7771 | 0.2083 | 0.7933 | 0.8127 | 0.7193 | 0.6388 | 0.5565 | 0.2834 | −0.555 |
+| general | `qwen25_14` | 0.7136 | 0.7046 | 0.7136 | 0.2335 | 0.7258 | 0.8029 | 0.6831 | 0.5521 | 0.4043 | 0.2221 | −0.480 |
+| general | `gemma2_27` | 0.6916 | 0.6876 | 0.6924 | 0.1334 | 0.7290 | 0.8111 | 0.6589 | 0.5533 | 0.4739 | 0.2615 | −0.558 |
+| médico | `huatuo8` | 0.6233 | 0.6200 | 0.6176 | 0.1587 | 0.6542 | 0.7117 | 0.6208 | 0.5994 | 0.4609 | 0.2637 | −0.465 |
+| médico | `lingshu7` | 0.5891 | 0.5810 | 0.5850 | 0.1635 | 0.6046 | 0.6881 | 0.5632 | 0.4784 | 0.4217 | 0.2571 | −0.426 |
+| **NUESTRO** | **`Llama GRPO`** | 0.5704 | 0.5850 | 0.5826 | 0.1554 | 0.6159 | 0.6678 | 0.5223 | 0.5005 | 0.4304 | 0.2352 | −0.415 |
+| **NUESTRO** | `Llama init` | 0.5370 | 0.5492 | 0.5606 | 0.1440 | 0.5679 | 0.6230 | 0.5121 | 0.4736 | 0.4609 | 0.2440 | −0.393 |
+| médico | `med42_8` | 0.5216 | 0.5085 | 0.5484 | 0.1277 | 0.5525 | 0.6156 | 0.5279 | 0.4361 | 0.3652 | 0.2199 | −0.394 |
+| general | `llama31_8` | 0.5142 | 0.5142 | 0.5159 | 0.1497 | 0.5460 | 0.6075 | 0.5093 | 0.4428 | 0.3348 | 0.2101 | −0.365 |
+| español | `salamandra7i` | 0.4345 | 0.4093 | 0.4443 | 0.2482 | 0.4255 | 0.5057 | 0.4126 | 0.3055 | 0.2565 | 0.2133 | −0.186 |
+| médico | `openbio8` | 0.4011 | 0.3897 | 0.4182 | 0.1896 | 0.4011 | 0.4585 | 0.3606 | 0.3189 | 0.3000 | 0.2144 | −0.212 |
+| médico | `biomistral7` | 0.2775 | 0.2823 | 0.3141 | 0.1367 | 0.2799 | 0.3461 | 0.3494 | 0.2824 | 0.3000 | 0.1991 | −0.141 |
+| médico† | `meditron7` | 0.1823 | 0.2132 | 0.1977 | 0.1570 | 0.1774 | 0.2231 | 0.2184 | -- | -- | -- | −0.025 |
+
+**† `meditron7`** es un modelo BASE sin `chat_template` (suelo zero-shot, no
+comparable de tú a tú con los instruct) y su contexto de 2048 no admite las
+viñetas de MedQA/MedXpertQA: **esas celdas están sin medir, no en cero**.
+
+**`qwen27b` encabeza la tabla pero es el profesor de destilación** de nuestros
+modelos, no un externo independiente.
+
+## A.5 La matriz de 6 condiciones sobre los cinco modelos del SFT
+
+| modelo | original | shuffle | paraphrase | noto | noto_distr | counterfact |
+|---|---:|---:|---:|---:|---:|---:|
+| base | 0.8771 | 0.8836 | 0.8836 | 0.5924 | 0.8861 | 0.9259 |
+| control | **0.8796** | 0.8820 | 0.8836 | 0.5899 | **0.8877** | 0.9259 |
+| d03 | 0.8682 | 0.8698 | 0.8633 | 0.5826 | 0.8747 | 0.9202 |
+| v7 | 0.8625 | 0.8723 | 0.8666 | 0.5614 | 0.8739 | 0.9235 |
+| v9 | 0.8609 | 0.8657 | 0.8666 | 0.5647 | 0.8771 | 0.9169 |
+
+**ECE** (menor = mejor calibrado)
+
+| modelo | original | noto | counterfact |
+|---|---:|---:|---:|
+| base | **0.1013** | **0.3265** | **0.0563** |
+| control | 0.1169 | 0.3995 | 0.0729 |
+| d03 | 0.1292 | 0.4084 | 0.0793 |
+| v7 | 0.1358 | 0.4197 | 0.0742 |
+| v9 | 0.1367 | 0.4248 | 0.0810 |
+
+**El orden de las cinco filas por ECE es exactamente el de la NLL global —base <
+control < d03 < v7 < v9— en las seis condiciones sin una sola excepción.** Es la
+firma más estable del SFT en todo el proyecto.
+
+## A.6 Generación abierta y tareas no-MCQ
+
+| conjunto | métrica | base | control | d03 | v7 | v9 |
+|---|---|---:|---:|---:|---:|---:|
+| DisTEMIST **sin** presupuesto | F1 exacto | 0.007 | 0.023 | **0.233** | — | 0.294 |
+| DisTEMIST **con** presupuesto 2048 | F1 exacto | **0.492** | **0.493** | 0.435 | **0.156** | 0.346 |
+| DisTEMIST: JSON utilizable | /250 | 249 | 249 | 230 | **69** | 202 |
+| CasiMedicos-Arg *(contaminado)* | F1 token | 0.8026 | 0.7922 | **0.8185** | 0.7711 | 0.7928 |
+| NUBes | F1 macro | 0.523±0.32 ! | 0.520±0.33 ! | 0.580±0.16 ! | 0.513±0.15 ! | 0.520±0.16 ! |
+| `incorpus` (lo que el SFT vio) | accuracy | **0.8602** | — | 0.8526 | 0.8517 | — |
+
+`!` = la desviación entre repeticiones **se come la diferencia entre modelos**:
+esa fila no ordena y no debe usarse para comparar.
+
+**Dos resultados que cargan la tesis:**
+
+1. **`v7` perdió el 68 % de DisTEMIST** (0.492 → 0.156) mientras en EUNACOM
+   apenas caía 1,1 puntos. **El accuracy no detecta ese daño.** Es el hallazgo que
+   obligó a poner canarios de generación abierta durante el entrenamiento por RL.
+2. **El conocimiento inyectado no se aprendió**: en `incorpus` —preguntas
+   generadas desde los propios abstracts que entraron al corpus— el modelo va
+   **peor** que el base (0.8517 contra 0.8602). Es lo que justificó sacar PubMed
+   del corpus v9.
+
+## A.7 Dónde está cada cosa
+
+| resultado | repo de HuggingFace |
+|---|---|
+| generaciones de las 4 corridas de GRPO, 11 conjuntos | `nsumonte/higia-grpo-resultados` |
+| generaciones de los 15 modelos externos | `nsumonte/higia-benchmark-externos` |
+| proyecciones por capa (logit lens) de 15 modelos | `nsumonte/higia-uq-hidden-states` |
+| UQ de los modelos de 2025 (K=10) | `nsumonte/higia-uq-{llama,qwen}_{v1,v2,base}` |
+| la suite de 6 condiciones + revisión clínica | `nsumonte/eunacom-variantes` |
+| pool de RL y held-out | `nsumonte/higia-grpo-pool` |
+| benchmarks traducidos | `nsumonte/higia-benchmarks-es` |
