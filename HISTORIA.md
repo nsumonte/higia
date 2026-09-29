@@ -97,7 +97,225 @@ directa de la lección anterior: el daño venía de mover demasiados pesos.
 
 ---
 
-## 4. La incertidumbre, desde el principio
+## 4. La ingeniería de datos: seis corpus, cada uno respondiendo a una hipótesis
+
+Con el diagnóstico hecho —el SFT daña al base fuerte— la pregunta pasó a ser
+**qué** enseñarle. Cada corpus que sigue nació de un experimento que salió mal
+antes.
+
+### 4.1 Primero, filtrar: la contaminación
+
+De las fuentes brutas (`mcq_fuentes.json`, **13 011** ítems) se pasó a
+`mcq_limpio.json` (**13 003**: HEAD-QA 12 381 + CasiMedicos 622) con un filtro de
+solapamiento literal contra el test. CasiMedicos entra al entrenamiento **y** se
+usa para evaluar: cualquier número medido sobre él lleva esa advertencia delante.
+
+### 4.2 El sesgo de NOTA, y por qué hay un tope de 1 200
+
+En PeruMedQA, **4 004 preguntas llevan «ninguna de las anteriores» como opción y
+es la correcta en exactamente 1**. Meterlas todas habría enseñado cuatro mil
+veces que NOTA nunca es la respuesta — justo el sesgo que los 800 ítems
+NOTA-positivos de `mcq_noto_train.json` intentaban corregir, ahogados 5 a 1.
+
+Por lo mismo se **excluye 2023-2025**: desde 2023 el 100 % de las preguntas de
+PeruMedQA lleva NOTA como quinta opción y nunca es correcta. Antes era el 0,1 %.
+EUNACOM está en el 0,3 %, o sea que el formato pre-2023 es el que se parece al
+test. Entrenar con el nuevo habría enseñado que una de las cinco opciones está
+siempre ocupada y nunca vale.
+
+**Este detalle es el antecedente directo del hallazgo de `noto`**: el sesgo
+estaba en los datos mucho antes de que se supiera medirlo.
+
+### 4.3 Los seis corpus
+
+| corpus | registros | composición | qué probó |
+|---|---:|---|---|
+| `v4_limpio` | 118 451 | prosa de abstracts PubMed | el modelo nunca vio el formato MCQ en que se le evalúa |
+| `v5` | 124 685 | v4 + 9 487 MCQ con CoT **on-policy** | el desajuste de tarea era real: **+7,5 puntos**, insuficiente |
+| `v6` | 48 863 | trazas PubMed rehechas + 792 de refuerzo NOTA | tope duro de 4 096 tokens por registro |
+| `v7` | 176 418 | v6 + MCQ on-policy + replay + NOTA | tres tipos de registro, tres tratamientos de la pérdida |
+| `v9` | 133 470 | v4 + 18 272 MCQ destilados del 27B, **sin PubMed** | un profesor 2,5 puntos mejor produjo un alumno **peor** |
+| `control` | 41 545 | on-policy puro, sin conocimiento nuevo | **la receta explica −0,37 de −1,72** del daño |
+
+Tres decisiones que conviene entender:
+
+**El CoT se generó con el propio modelo base (on-policy), no con un profesor
+externo.** Un CoT ajeno enseña a imitar a otro modelo; uno propio refuerza lo que
+ya sabe hacer.
+
+**Los 258 registros que pasaban de 4 096 tokens se acortaron con un modelo
+económico, no se truncaron.** Una traza cortada a media frase enseña a no
+terminar, que es justo la patología que se intentaba quitar.
+
+**En v7, el canal `<think>` vacío va enmascarado en la pérdida.** Sin eso el
+modelo recibía gradiente por producir un bloque de razonamiento vacío. Y el 30 %
+del replay lleva el canal activo, para no borrar el comportamiento previo.
+
+**En v9 se sacó PubMed a propósito.** El experimento `eval_incorpus` había
+mostrado que el conocimiento inyectado no se aprendía: el modelo iba *peor* justo
+donde había visto el material (0.8517 contra 0.8602 del base). Mantenerlo era
+gastar el 35 % del corpus en algo medido como inútil.
+
+### 4.4 Cuatro decisiones de generación, cada una costó un experimento
+
+**El prefill en español, porque pedirlo no funciona.** Instrucción «responde en
+español»: **114 de 128** trazas salieron en inglés. Empezar la respuesta con
+«Analicemos este caso paso a paso.» y dejarle continuar: **0 de 200**. El idioma
+se decide en los primeros tokens generados; una instrucción compite con el prior
+del modelo, un prefill ya está en el contexto como texto producido.
+
+*(Esta misma decisión, aplicada al 100 % de los rollouts de GRPO, es la que
+produjo el artefacto del §8: el modelo aprendió a continuar en español, no a
+empezar.)*
+
+**`--max_tokens 6144`, no 2048.** Con 2 048 la tasa de aceptación fue **0 de
+32**: 98 de 128 muestras no llegaban a cerrar `</think>`. Los rechazos no eran
+por razonamiento malo sino por truncación. **Un presupuesto corto no produce
+trazas cortas, produce trazas rotas.**
+
+**Selección por la mediana de las 4 muestras válidas, no la más breve.** La
+primera versión se quedaba con la traza correcta más corta: 701 palabras de media
+frente a las 1 414 del base. Se estaba enseñando a razonar menos y luego midiendo
+si razonar menos empeoraba el resultado.
+
+**Barajado por ítem con semilla derivada del índice.** Toda fuente trae la clave
+cargada (PeruMedQA: la E aparece el 10,9 % frente al 20 % de las demás, porque
+suele ser el hueco de NOTA). Una semilla global barajaría todo igual y
+trasladaría el sesgo en vez de romperlo.
+
+### 4.5 Construir conjuntos de evaluación que no existían
+
+**NUBes** (negación y alcance en historia clínica) exigió resolver tres trampas
+de la anotación: el alcance apunta al hallazgo directamente solo en 1 404 de
+2 948 casos —en 1 122 apunta a una frase que lo contiene, y sin propagarlo se
+pierde el 38 % de los negados—; la negación morfológica (972 casos: «afebril»,
+«asintomático») no tiene relación de alcance y se deja fuera; y NUBes **no anota
+los hallazgos afirmados** (8 162 negados, 2 342 inciertos, **1 afirmado**), lo
+que descarta la tarea de tres clases.
+
+**CasiMedicos-Arg**: se usan los 553 casos anotados, no los 117 del split
+oficial. Ese split existe para *entrenar* un etiquetador supervisado; aquí se
+evalúa zero-shot y ningún modelo ha visto las etiquetas, así que ningún split es
+más limpio. Quedarse en `test` descartaba el **79 % de los datos** a cambio de
+nada.
+
+**\*TEMIST**: los repos traen script de carga, que `datasets` ya no soporta —
+pero los `.conll` están sueltos en el repo. No hace falta Zenodo.
+
+### 4.6 La traducción, y por qué se validó la traducción y no la medicina
+
+Con CareQA caído (ver abajo) el proyecto se quedó sin vara limpia de
+generalización, y **no existe ningún examen médico latinoamericano de tamaño
+útil publicado** — lo que hay en español nativo son 265 y 466 ítems, y un tercer
+conjunto que resultó ser imágenes. La vía fue traducir.
+
+La tentación era validar como se validan las variantes: que un panel responda la
+versión española y aceptar si acierta el gold. **Está mal para esto**: MedXpertQA
+está diseñado para que los modelos fallen, así que exigir que el panel acierte
+rechazaría las traducciones *buenas* por ser preguntas difíciles, y el sesgo se
+quedaría con lo fácil.
+
+Se validó **fidelidad en dos capas**: determinista (claves preservadas, **todos
+los números del original presentes** —las viñetas van llenas de edades y valores
+de laboratorio, y perder «3.5 mg/dL» rompe el ítem aunque suene perfecto—,
+idioma, razón de longitud) y consenso de fidelidad ≥2/3 sobre original contra
+traducción.
+
+**El traductor se eligió por coste por ítem medido, no por precio de lista:**
+
+| modelo | ok | $/1k ítems | s/ítem |
+|---|---:|---:|---:|
+| **amazon/nova-micro-v1** | 10/10 | **$0.05** | **1.3** |
+| mistral-small-24b | 10/10 | $0.05 | 14.6 |
+| openai/gpt-oss-20b | 6/10 | $0.22 | 35.0 |
+| qwen3.7-flash | 4/10 | $0.39 | 29.4 |
+
+`qwen3.7-flash` cuesta $0.030/M tokens —de los más baratos de la lista— y sale
+**8× más caro por ítem**, porque razona de más y quema salida.
+
+Resultado: **10 618 ítems aceptados de 12 031, ~$2**. Conservan el 82 % (MedQA),
+78 % (MedXpertQA) y 75 % (Medbullets) del original: **eso es un sesgo de
+selección** hacia lo que se traduce limpio, y los valores absolutos no son
+comparables con los publicados en inglés.
+
+**MedXpertQA está en los dos lados de la pared**, así que se partió con semilla
+derivada del ítem: 999 a entrenamiento, 914 al arnés, **intersección por hash
+verificada = 0** antes de escribir nada.
+
+### 4.7 CareQA: el error que destapó el filtro del pool
+
+`DATASETS.md` afirmaba que CareQA tenía **0 solapes de 6 693** con HEAD-QA. Al
+escribir el filtro de no-solapamiento del pool de GRPO apareció lo que no se
+buscaba:
+
+```
+enunciado normalizado idéntico          4 413   79.3 % de CareQA
++ conjunto de opciones idéntico         4 276   76.8 %
++ misma respuesta correcta              4 272   76.7 %
+```
+
+**El 76,8 % de CareQA está literalmente dentro de HEAD-QA**, que es fuente del
+corpus. La comprobación original se había hecho contra 6 693 ítems de HEAD-QA en
+vez de los **12 381** que realmente alimentaron el corpus: se verificó el
+subconjunto equivocado.
+
+Eso convirtió la **única victoria limpia y con margen** del proyecto —`control`
+0.8980 contra 0.8770 del base, σ≈0.002— en algo compatible con memorización.
+
+El matiz, con el dato delante: `control` acierta 0.8280 en HEAD-QA contra 0.8322
+de mediana en el resto de fuentes, brecha **−0,004**. **No rinde mejor donde se
+entrenó**, así que la memorización literal es débil. No salva a CareQA como vara
+limpia, pero acota cuánto de los +2,1 puntos puede atribuirse a ella.
+
+### 4.8 El pool de RL: 15 913 prompts, y tres decisiones que lo definen
+
+```
+tipo       mcq 69.8 % · short 10.1 % · vf 10.1 % · cloze 9.9 %
+variante   original 75.3 % · shuffle 6.3 % · paraphrase 5.0 %
+           counterfactual 5.0 % · noto 4.2 % · noto_distractor 4.2 %
+multiformato  1 615 hechos, todos en ≥2 formatos, con `fact_id` compartido
+```
+
+**Dedup por (enunciado + opciones + correcta), no por enunciado.** La primera
+versión deduplicaba por enunciado y borraba `mcq_noto_train` **entero**: 1 552 de
+sus 1 600 ítems reutilizan enunciados de HEAD-QA cambiando una opción por NOTA.
+Se perdía justo el set que corrige el sesgo.
+
+**La proporción de NOTA se fija explícitamente.** Dejada al muestreo daba **cero**
+positivos, porque las fuentes traen el sesgo al revés. Se fija a 0,30 %, la tasa
+real de EUNACOM.
+
+**La dificultad se midió antes de componer**, con el checkpoint de partida:
+
+| fuente | n | accuracy | triviales |
+|---|---:|---:|---:|
+| um_evol | 3 692 | 0.8995 | 80.4 % |
+| headqa | 7 762 | 0.8280 | 69.7 % |
+| perumedqa | 3 082 | 0.7171 | 53.6 % |
+| **medxpertqa** | 994 | **0.3089** | **13.2 %** |
+
+Dos lecturas: **HEAD-QA no está memorizada** (brecha −0,004 contra la mediana del
+resto, pese a que `control` se entrenó on-policy sobre ella), y **UltraMedical es
+lo más fácil del pool** — se añadió por diversidad de estilo y eso lo cumple,
+pero como fuente de gradiente es la peor.
+
+**El filtro duro habría sido peor que el problema.** Quitar el 66,9 % de
+triviales dejaba 7 575 ítems, insuficientes; y sobre todo, el Brier premia
+declarar confianza alta cuando se acierta, así que un pool sin ítems que el
+modelo domina empujaría hacia la **infra**confianza — el lado contrario de la
+calibración que se quiere reparar. Se **capa al 35 %** en vez de eliminar.
+
+El rediseño se midió:
+
+| | pool inicial | pool final |
+|---|---:|---:|
+| grupos colapsados | 0.812 | **0.438** |
+| accuracy del batch | 0.969 | 0.523 |
+| pares de consistencia por lote | 0 | **13.69** |
+
+---
+
+## 5. La incertidumbre, desde el principio
 
 Ya en esta fase se midió qué señal de incertidumbre funciona. Sobre los mismos
 1 229 ítems, con greedy + 10 barajados por modelo:
@@ -119,7 +337,7 @@ la familia, del tamaño ni de si el modelo es médico.
 
 ---
 
-## 5. La suite de variantes: separar saber medicina de reconocer la respuesta
+## 6. La suite de variantes: separar saber medicina de reconocer la respuesta
 
 Con el modelo ya decente, la pregunta cambió: **¿qué mide realmente un acierto
 en opción múltiple?** Se construyeron seis condiciones sobre las mismas 1 229
@@ -164,7 +382,7 @@ la respuesta correcta desaparece de la lista**.
 
 ---
 
-## 6. Nueve experimentos para explicar el daño, y qué sobrevivió
+## 7. Nueve experimentos para explicar el daño, y qué sobrevivió
 
 | hipótesis | veredicto |
 |---|---|
@@ -201,7 +419,7 @@ original puede ser un artefacto del rango probado. Queda anotado como hueco.
 
 ---
 
-## 7. GRPO: RL con recompensa verificable
+## 8. GRPO: RL con recompensa verificable
 
 Si el SFT no puede superar al base, ¿puede el RL instalar la conducta sin el
 daño? Dos runs, ambos full-parameter con DeepSpeed ZeRO-2 sobre 8 A100.
@@ -244,7 +462,7 @@ Dos hallazgos incómodos, documentados porque conviene no repetirlos:
 
 ---
 
-## 8. Los modelos externos: `noto` no es un problema nuestro
+## 9. Los modelos externos: `noto` no es un problema nuestro
 
 19 modelos de 7 familias, pareados en tamaño (7-32B), sobre las mismas
 condiciones.
@@ -278,7 +496,7 @@ Tres lecturas:
 
 ---
 
-## 9. Lo que el proyecto deja en pie
+## 10. Lo que el proyecto deja en pie
 
 1. **El SFT sobre un base fuerte no lo mejora**, y el daño está en la
    calibración (×2.5 a ×4.6 en NLL), no en la accuracy (−1 a −2 puntos).
@@ -292,7 +510,7 @@ Tres lecturas:
 6. **CareQA no es un benchmark limpio**: el 76,8 % de sus preguntas está
    literalmente dentro de HEAD-QA.
 
-## 10. Lo que falta, y no lo arregla el cómputo
+## 11. Lo que falta, y no lo arregla el cómputo
 
 - **Baseline humano en `noto`.** Si los médicos también caen 30-50 puntos, el
   hallazgo es sobre el formato de pregunta; si no caen, es sobre los modelos. Sin
@@ -306,7 +524,7 @@ Tres lecturas:
 
 ---
 
-## 11. Estructura del árbol
+## 12. Estructura del árbol
 
 ```
 higia/
