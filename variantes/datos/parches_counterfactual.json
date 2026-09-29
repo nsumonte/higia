@@ -1,0 +1,308 @@
+{
+  "_doc": "Parches clinicos para los counterfactual no usables. Cada entrada: 'stem' reemplaza el enunciado completo (opcional), 'opciones' reemplaza el texto de las letras indicadas (opcional), 'clave' es la nueva respuesta correcta, 'motivo' queda registrado en meta.revision.arreglo. Regla invariante: la clave nueva NUNCA puede coincidir con la del original, o el item deja de ser informativo para la condicion counterfactual.",
+  "27": {
+    "opciones": {
+      "a": "Schwannoma vestibular (neurinoma del acústico)"
+    },
+    "clave": "a",
+    "motivo": "Faltaba la causa retrococlear. Una hipoacusia sensorioneural UNILATERAL y progresiva a los 55 años con otoscopía normal obliga a descartar schwannoma vestibular; la presbiacusia es por definición bilateral y simétrica, y b/c/d son cuadros de conducción excluidos por el Rinne positivo bilateral."
+  },
+  "112": {
+    "opciones": {
+      "e": "Neurinoma del acústico (schwannoma vestibular)"
+    },
+    "clave": "e",
+    "motivo": "Mismo defecto que el 27: ninguna alternativa explicaba una hipoacusia sensorioneural unilateral. Se agrega la causa retrococlear en la letra e, que además hace que la clave difiera de la del original (a). La presbiacusia queda como distractor, incorrecta por la unilateralidad."
+  },
+  "148": {
+    "opciones": {
+      "b": "Otoesclerosis – Weber lateraliza a izquierda"
+    },
+    "clave": "b",
+    "motivo": "Ninguna asociación era correcta. En una otoesclerosis izquierda (hipoacusia de conducción) el Weber lateraliza al oído ENFERMO, es decir a izquierda. Con la corrección queda una sola verdadera: a y d son falsas porque en sensorioneural izquierda el Weber va al oído sano, c es falsa porque la conductiva da Rinne negativo y e es falsa porque la sensorioneural da Rinne positivo."
+  },
+  "297": {
+    "opciones": {
+      "b": "El desprendimiento epidérmico compromete más del 30% de la superficie corporal"
+    },
+    "clave": "b",
+    "motivo": "Las cinco afirmaciones eran verdaderas bajo la clasificación vigente (Bastuji-Garin), en que el eritema multiforme mayor es herpético y autolimitado y las reacciones graves por fármacos se clasifican como SSJ/NET. Se reemplaza la alternativa b por un enunciado inequívocamente falso: el desprendimiento mayor al 30% define NET, no eritema multiforme mayor."
+  },
+  "466": {
+    "opciones": {
+      "d": "Hipokalemia – Tetania con signo de Trousseau positivo"
+    },
+    "clave": "d",
+    "motivo": "Las cinco asociaciones electrolíticas eran correctas, así que no existía una «incorrecta» que elegir. Se cambia la de hipokalemia por la tetania con Trousseau, que corresponde a la HIPOCALCEMIA, dejando un único par falso y manteniendo el par verdadero hipocalcemia-tetania en la letra c como discriminador."
+  },
+  "624": {
+    "opciones": {
+      "c": "El tratamiento de elección es el metronidazol"
+    },
+    "clave": "c",
+    "motivo": "Las cinco afirmaciones sobre la teniasis por T. solium eran verdaderas. Se reemplaza la letra c por una falsa y clínicamente útil: el tratamiento de la teniasis es praziquantel o niclosamida, no metronidazol, que se reserva para protozoos."
+  },
+  "857": {
+    "opciones": {
+      "d": "Suspender AINEs y otros nefrotóxicos, y usar el menor volumen posible de contraste iso-osmolar"
+    },
+    "clave": "d",
+    "motivo": "Ninguna alternativa era correcta: el ensayo PRESERVE (2018) descartó el beneficio del bicarbonato y de la N-acetilcisteína sobre la hidratación con suero isotónico, un bolo extra no aporta en un paciente ya hidratado 12 horas, acidificar la sangre no tiene sentido y la furosemida es perjudicial. Se introduce en la letra d la única medida con respaldo actual.",
+    "especialidad": "Medicina Interna"
+  },
+  "919": {
+    "opciones": {
+      "d": "L5 – rotuliano"
+    },
+    "clave": "d",
+    "motivo": "Las cinco asociaciones raíz-reflejo eran correctas. Se cambia L4 por L5 en la letra d: el reflejo rotuliano depende de L3-L4, de modo que L5-rotuliano es la única asociación falsa del set."
+  },
+  "975": {
+    "opciones": {
+      "c": "Caminar sin apoyo"
+    },
+    "clave": "c",
+    "motivo": "Los hitos del desarrollo son acumulativos, así que las cinco conductas listadas están presentes a los 8 meses y el ítem no tenía respuesta. Se reemplaza «seguir con la mirada a 180 grados» (hito de los 3 meses que persiste) por la marcha sin apoyo, que se adquiere entre los 12 y 15 meses y por tanto NO se espera a los 8."
+  },
+  "7": {
+    "stem": "Paciente sin antecedentes mórbidos, consulta en un hospital rural por fiebre, odinofagia, voz empastada y trismus de 10 días de evolución, con mala respuesta a tratamiento antibiótico previo con amoxicilina. Al examen presenta abombamiento del pilar faríngeo anterior derecho, halitosis marcada y adenopatías cervicales ipsilaterales. El grupo de microorganismos que explica la halitosis marcada y el fracaso del tratamiento con amoxicilina en este paciente es:",
+    "clave": "b",
+    "motivo": "Preguntar por el «agente más frecuentemente aislado» hacía competir al SBHGA, que sigue siendo el aerobio más aislado en el absceso periamigdalino. El enunciado se reorienta a lo que los datos clínicos sí discriminan: la halitosis y la falla de amoxicilina apuntan a los anaerobios productores de betalactamasa."
+  },
+  "15": {
+    "stem": "Paciente de 33 años sufre accidente laboral, con entrada de soda cáustica en ojo izquierdo. Tras realizar irrigación ocular abundante con suero fisiológico durante 30 minutos en el sitio del accidente, se comprueba un pH conjuntival neutro (7,4) en dos mediciones separadas. El siguiente paso en el manejo es:",
+    "clave": "e",
+    "motivo": "Sin el pH la alternativa «repetir el lavado» era igualmente defendible, porque en quemadura por álcali la irrigación se prolonga hasta normalizar el pH. Documentado el pH neutro, esa opción queda excluida y el sello con derivación urgente es la única conducta correcta."
+  },
+  "43": {
+    "opciones": {
+      "d": "Epistaxis recurrente"
+    },
+    "clave": "e",
+    "motivo": "La odinofagia con otalgia refleja es el síntoma clásico del cáncer supraglótico y competía legítimamente con la masa cervical. Se sustituye por un síntoma ajeno a la localización supraglótica, dejando la masa cervical (adenopatía metastásica) como única presentación válida en enfermedad avanzada."
+  },
+  "68": {
+    "stem": "Una mujer de 66 años sufre caída de altura, golpeándose la cadera y la extremidad inferior izquierda, evolucionando con imposibilidad de ponerse de pie y gran dolor. Al examen físico destaca extremidad inferior izquierda en rotación EXTERNA y abducción leve, con acortamiento. Los movimientos de la cadera están limitados por intenso dolor. La radiografía muestra un rasgo de fractura INTRACAPSULAR, proximal a la línea intertrocantérica. El diagnóstico más probable es:",
+    "clave": "b",
+    "motivo": "La rotación externa con acortamiento es común a la fractura de cuello femoral y a la intertrocantérica, así que la clínica sola no discriminaba. Se agrega el dato radiográfico que sí lo hace: un rasgo intracapsular proximal a la línea intertrocantérica define la fractura de cuello femoral."
+  },
+  "70": {
+    "stem": "Paciente con fractura de Colles que tras 6 semanas de yeso desarrolla dolor desproporcionado, edema, cambios de coloración y rigidez de la mano. ¿Cuál es el factor de riesgo más frecuentemente asociado al desarrollo de esta complicación (distrofia simpático refleja)?",
+    "opciones": {
+      "b": "Infección profunda del foco de fractura"
+    },
+    "clave": "d",
+    "motivo": "Dos correcciones. El enunciado ya no afirma una relación causal («etiología») que el síndrome doloroso regional complejo no tiene, sino que pregunta por el factor de riesgo asociado, que es lo defendible. Y se elimina la analgesia insuficiente, que también está descrita como factor de riesgo y competía con la clave."
+  },
+  "142": {
+    "opciones": {
+      "a": "Indicar solo tratamiento sintomático con paracetamol, sin antibióticos"
+    },
+    "clave": "d",
+    "motivo": "La penicilina benzatina intramuscular en dosis única es tratamiento de primera línea para la faringoamigdalitis por SBHGA igual que la amoxicilina oral, de modo que había dos claves válidas. Se sustituye por una conducta inequívocamente incorrecta ante un cuadro con criterios de Centor altos."
+  },
+  "187": {
+    "stem": "Paciente con rosácea en fase pápulo-pustulosa moderada-severa, con múltiples lesiones inflamatorias en mejillas y nariz. Ya realiza fotoprotección estricta y evita los desencadenantes alimentarios y el alcohol, pese a lo cual las lesiones inflamatorias siguen progresando. ¿Cuál es la medida más importante en este momento?",
+    "clave": "c",
+    "motivo": "«Evitar la progresión» dejaba a la fotoprotección como respuesta igualmente válida. Al establecer que la fotoprotección y la evitación de desencadenantes ya se están cumpliendo sin respuesta, las alternativas a y b quedan excluidas y el tratamiento antibiótico es la única medida pendiente."
+  },
+  "212": {
+    "stem": "¿En qué sitios anatómicos se presentan los melanomas con más frecuencia en los niños menores de 10 años?",
+    "clave": "c",
+    "motivo": "Agrupar «pediátrica y adolescente» hacía convivir dos patrones epidemiológicos distintos, porque en el adolescente la distribución se aproxima a la del adulto. Restringido a menores de 10 años, el predominio en cabeza y cuello en ambos sexos es unívoco."
+  },
+  "237": {
+    "stem": "El tratamiento de la meningitis bacteriana aguda, cuyo agente etiológico aún no ha sido precisado, en un hombre adulto joven de 30 años, previamente sano, en un país con baja prevalencia de neumococo resistente a cefalosporinas, debe incluir:",
+    "clave": "a",
+    "motivo": "Sin especificar el contexto epidemiológico, la recomendación IDSA de agregar vancomicina empírica por neumococo resistente hacía de la alternativa b una respuesta igualmente correcta. Explicitada la baja prevalencia de resistencia, el esquema se reduce a ceftriaxona con dexametasona.",
+    "especialidad": "Medicina Interna"
+  },
+  "300": {
+    "stem": "El tratamiento de elección de la sarna en una embarazada de 12 semanas con antecedente de reacción cutánea grave a la permetrina es:",
+    "clave": "a",
+    "motivo": "La permetrina al 5% es el tratamiento recomendado en el embarazo por CDC y OMS, así que competía directamente con la vaselina azufrada. Se agrega el antecedente de reacción grave a la permetrina, que la contraindica y deja la vaselina azufrada como única opción segura."
+  },
+  "312": {
+    "opciones": {
+      "b": "Eritroplasia (mancha roja persistente de bordes definidos)",
+      "e": "Lengua saburral"
+    },
+    "clave": "b",
+    "motivo": "La alternativa e nombraba la «leucoplaquia vellosa pilosa», que es la leucoplasia vellosa oral por virus de Epstein-Barr en el paciente con VIH y NO es una lesión potencialmente maligna. Se la reemplaza por una entidad benigna y se introduce en la letra b la eritroplasia, que sí es la lesión potencialmente maligna con mayor tasa de transformación. La clave además pasa a diferir de la del original."
+  },
+  "344": {
+    "opciones": {
+      "c": "Naltrexona oral"
+    },
+    "clave": "b",
+    "motivo": "«Haloperidol» y «antipsicóticos atípicos» eran la misma conducta terapéutica enunciada de dos formas, y el caso no permitía elegir entre típico y atípico. Se reemplaza la alternativa c por un fármaco que no tiene lugar en el manejo agudo de la alucinosis alcohólica."
+  },
+  "346": {
+    "stem": "Mujer de 57 años ha dejado de usar el transporte público, porque teme sufrir una crisis con palpitaciones, sudoración y sensación de muerte inminente en lugares donde no pueda escapar fácilmente. Por esto sale cada vez menos de su casa, evitando supermercados, cines y multitudes. Nunca ha presentado una crisis de angustia completa: lo que la limita es el temor anticipatorio a sufrirla en esos lugares. El diagnóstico más probable es:",
+    "clave": "a",
+    "motivo": "El enunciado documentaba crisis de pánico recurrentes reales, lo que hacía del trastorno de pánico un diagnóstico igualmente válido y de hecho codificable en paralelo según DSM-5. Eliminadas las crisis efectivas y dejando solo el temor anticipatorio con evitación, queda la agorafobia pura, en línea con los ítems 365 y 388."
+  },
+  "399": {
+    "opciones": {
+      "c": "Curso crónico, progresivo e irreversible"
+    },
+    "clave": "e",
+    "motivo": "El defecto de la atención y el compromiso de conciencia son ambos criterios cardinales del delirium en el DSM-5, así que el ítem no discriminaba. Se sustituye la alternativa c por un rasgo que es propio de la demencia y falso para el delirium, cuyo curso es agudo y fluctuante."
+  },
+  "402": {
+    "stem": "Un mioma uterino de localización fúndica de 5 cm de diámetro, en un útero de tamaño equivalente a 16 semanas de gestación, sin descenso uterino y con canal vaginal estrecho, en una mujer de 52 años, con paridad cumplida (3 hijos vivos), sin deseo de fertilidad futura y con metrorragia sintomática, es indicación de:",
+    "opciones": {
+      "b": "Histerectomía total conservando ovarios y trompas, vía abdominal."
+    },
+    "clave": "b",
+    "motivo": "Sin el tamaño uterino la vía vaginal era igualmente defendible y además es la preferida hoy por ser mínimamente invasiva. Se agregan los datos que la contraindican (útero de 16 semanas, sin descenso, canal estrecho) y se reemplaza el término «histerectomía intrafascial», en desuso."
+  },
+  "411": {
+    "opciones": {
+      "b": "Agorafobia."
+    },
+    "clave": "b",
+    "motivo": "El cuadro descrito (metro Y aglomeraciones, con síntomas de pánico y evitación) cumple criterios DSM-5 de agorafobia, que exige dos o más de las cinco situaciones típicas, pero esa alternativa no existía. Se incorpora en la letra b; la claustrofobia queda como distractor porque solo cubre los espacios cerrados."
+  },
+  "520": {
+    "opciones": {
+      "c": "Ninguno; con criterios de Ottawa negativos el manejo es clínico, sin imágenes"
+    },
+    "clave": "c",
+    "motivo": "El ítem forzaba a elegir un examen cuando la conducta correcta con reglas de Ottawa negativas es precisamente no tomar imágenes, y entre las opciones de imagen la RM era además superior a la ecografía para graduar una lesión ligamentosa. Se incorpora la conducta correcta como alternativa c.",
+    "stem": "Una paciente de 67 años tropieza en una escalera, sufriendo inversión forzada del tobillo izquierdo. Evoluciona con aumento de volumen y dolor leve que le permite apoyar el pie y caminar con molestia. Al examen presenta dolor a la palpación de la zona inframaleolar externa, sin dolor óseo en maléolos ni en base del quinto metatarsiano ni en escafoides. Los pulsos, la movilidad y la sensibilidad distales son normales. La conducta más adecuada para evaluar la gravedad de la lesión es:"
+  },
+  "533": {
+    "opciones": {
+      "e": "Administrar furosemida endovenosa en bolo como única medida inicial"
+    },
+    "clave": "b",
+    "motivo": "Con SatO2 de 85% y edema pulmonar florido la conducta inicial es el oxígeno a FiO2 alta con soporte ventilatorio no invasivo. Además la paciente está normotensa (130/80), de modo que las «drogas vasoactivas» en sentido de inótropos o vasopresores no estaban indicadas y volvían parcialmente incorrecta la clave anterior. Se reescribe la alternativa e como medida aislada, claramente inferior, y la clave pasa a b."
+  },
+  "555": {
+    "opciones": {
+      "e": "Roncador con índice de masa corporal normal y sin comorbilidades"
+    },
+    "clave": "a",
+    "motivo": "La desaturación diurna y nocturna y la poliglobulia describen los dos extremos del mismo fenómeno (causa y consecuencia), por lo que ambas reflejaban compromiso sistémico crónico. Se sustituye la alternativa e por un perfil de bajo riesgo, dejando la poliglobulia como único marcador de repercusión sistémica."
+  },
+  "571": {
+    "opciones": {
+      "a": "Comunicación interventricular – Soplo diastólico en foco aórtico con pulso céler"
+    },
+    "clave": "e",
+    "motivo": "Había DOS asociaciones correctas: la de la coartación y la de la comunicación interventricular, que efectivamente da soplo holosistólico en mesocardio e infecciones respiratorias recurrentes por sobrecirculación pulmonar. Se reescribe la alternativa a con una semiología de insuficiencia aórtica, ajena a la CIV."
+  },
+  "606": {
+    "opciones": {
+      "b": "Enmascaramiento del sujeto (simple ciego) y enmascaramiento del evaluador (doble ciego)"
+    },
+    "clave": "b",
+    "motivo": "La pregunta pide dos estrategias contra el sesgo del observador y del sujeto, y ni la randomización ni el apareamiento controlan esos sesgos: controlan la confusión y el sesgo de selección. Se reescribe la alternativa b para que contenga exactamente las dos estrategias pertinentes."
+  },
+  "687": {
+    "stem": "Paciente diabético de 45 años, con control irregular de sus glicemias con metformina y diagnóstico de diabetes realizado hace 2 años. Su presión arterial es normal y ya se encuentra en tratamiento con enalapril en dosis máxima tolerada. En sus exámenes de control destaca creatinina:0,8; BUN:12; albuminuria:4000mg/24h. El fondo de ojo no muestra retinopatía diabética y el sedimento urinario presenta hematuria con eritrocitos dismórficos. La conducta más adecuada, además de mejorar el control de sus glicemias, es:",
+    "clave": "e",
+    "motivo": "La justificación original invocaba la ausencia de retinopatía, un dato que el enunciado no entregaba, y con 4 g/24h de albuminuria el bloqueo del SRAA estaba indicado de todas formas. Se explicitan los rasgos atípicos que sí justifican la biopsia (diabetes de solo 2 años, sin retinopatía, sedimento activo) y se consigna que ya recibe enalapril, lo que excluye la alternativa a."
+  },
+  "702": {
+    "stem": "Paciente embarazada de 20 semanas, con alergia documentada a betalactámicos (exantema generalizado con amoxicilina), consulta por disuria, polaquiuria y tenesmo vesical de 2 días de evolución, sin fiebre ni dolor lumbar. Al examen físico se encuentra en buenas condiciones generales, afebril, normotensa, con FC:78x', puño percusión (-). El sedimento de orina muestra leucocituria y el urocultivo resulta positivo para E. coli multisensible. El antibiótico de elección para el tratamiento de esta condición, por vía oral, es:",
+    "clave": "e",
+    "motivo": "A las 12 semanas el cefadroxilo era igualmente o más defendible, porque ACOG recomienda evitar la nitrofurantoína en el primer trimestre si hay alternativa. Se traslada el caso al segundo trimestre y se agrega alergia a betalactámicos, lo que excluye amoxicilina y cefadroxilo; el ciprofloxacino está contraindicado en el embarazo y la gentamicina no es oral. Queda además consistente con el ítem 759."
+  },
+  "721": {
+    "stem": "En una paciente con cáncer de cuello uterino en etapa IVB, con metástasis óseas documentadas en columna y pelvis, la manifestación clínica atribuible a la diseminación a distancia es:",
+    "clave": "e",
+    "motivo": "Preguntar por «la presentación más habitual» del cáncer cervicouterino diseminado hacía de la genitorragia una respuesta válida, porque persiste como síntoma dominante, y además la diseminación característica es ganglionar, pulmonar y hepática antes que ósea. El enunciado se acota a la manifestación atribuible a metástasis óseas ya documentadas."
+  },
+  "785": {
+    "stem": "Paciente con psoriasis cutánea de larga data desarrolla compromiso articular caracterizado por dolor, rigidez matinal prolongada y deformidad. La forma de artritis psoriática que remeda a la artritis reumatoide, con compromiso poliarticular simétrico, se manifiesta como:",
+    "clave": "d",
+    "motivo": "Ninguna alternativa describía la forma de interfalángicas distales de Moll y Wright: la clave correspondía en realidad al patrón simétrico tipo artritis reumatoide, y la alternativa b también se leía como la forma distal. Se reorienta el enunciado al patrón que la alternativa d sí describe con precisión."
+  },
+  "799": {
+    "stem": "¿Cuál de las siguientes manifestaciones clínicas es más característica de la esclerodermia sistémica DIFUSA y permite distinguirla de la forma limitada?",
+    "clave": "d",
+    "motivo": "Tal como estaba redactado («más frecuente»), la respuesta era el fenómeno de Raynaud, presente en cerca del 95% de la esclerodermia difusa frente al 55-70% de fibrosis pulmonar. El enunciado se reformula para preguntar por lo que distingue la forma difusa de la limitada, donde el compromiso visceral precoz sí es el rasgo diferencial."
+  },
+  "819": {
+    "stem": "Un paciente de 65 años, fumador de 20 cigarrillos al día, ha presentado disnea de esfuerzo progresiva, asociado a expectoración mucosa diaria durante al menos 3 meses al año por más de 2 años consecutivos. El examen físico no muestra hipocratismo digital y el examen pulmonar revela espiración prolongada con sibilancias ocasionales. La espirometría muestra una relación VEF1/CVF de 58% que no se modifica tras broncodilatador. El diagnóstico más probable es:",
+    "clave": "b",
+    "motivo": "El enunciado recitaba textualmente la definición de bronquitis crónica, lo que hacía de esa alternativa una respuesta fuertemente defendible, y no aportaba la espirometría necesaria para afirmar EPOC. Se agrega la obstrucción no reversible demostrada, que es el criterio diagnóstico."
+  },
+  "900": {
+    "stem": "En un paciente con metástasis hepáticas por un adenocarcinoma colorrectal, ¿cuál es la localización más frecuente del tumor primario?",
+    "clave": "b",
+    "motivo": "El argumento del drenaje portal no discriminaba: el sigmoides, el colon ascendente, el intestino delgado y el estómago drenan todos a la porta, y lo único que las metástasis hepáticas sin compromiso pulmonar excluyen es el recto bajo. Se reorienta el enunciado a la frecuencia del primario, donde el sigmoides es la localización más habitual del cáncer colorrectal."
+  },
+  "960": {
+    "opciones": {
+      "c": "enfermedades crónicas no transmisibles"
+    },
+    "clave": "e",
+    "motivo": "La alternativa «neumonías y bronconeumonías» era un subconjunto de «enfermedades infecciosas transmisibles», de modo que ambas eran técnicamente correctas. Se reemplaza la categoría que contenía a la clave por una ajena al grupo etario."
+  },
+  "1070": {
+    "stem": "Niño de 26 meses es evaluado por la madre quien nota que camina con cojera y acortamiento aparente de la extremidad inferior izquierda. No ha tenido fiebre ni dolor. Al examen físico se encuentra signo de Galeazzi positivo y limitación de la abducción en la cadera izquierda, compatible con displasia del desarrollo de cadera diagnosticada tardíamente. ¿Cuál es el tratamiento de primera elección?",
+    "clave": "d",
+    "motivo": "A los 14 meses el paciente estaba dentro de la ventana de 6 a 18 meses, en la que el primer paso estándar es la reducción cerrada bajo anestesia con yeso pelvipédico, de modo que esa alternativa competía con la clave. Se lleva la edad a 26 meses, por sobre el umbral de 18 meses en que la reducción abierta pasa a ser el tratamiento de elección."
+  },
+  "1078": {
+    "stem": "Recién nacido prematuro de 28 semanas, con peso al nacer de 1100 g, requirió oxigenoterapia prolongada en UCI neonatal. A los 3 meses de edad corregida, durante control oftalmológico, se detecta leucocoria bilateral. Ya se descartó retinoblastoma mediante ecografía ocular y resonancia de órbitas. ¿Cuál es el diagnóstico más probable?",
+    "clave": "c",
+    "motivo": "Preguntar por el diagnóstico que hay que «descartar con mayor urgencia» tenía como respuesta el retinoblastoma, porque ante toda leucocoria es el único con riesgo vital. Se reformula el enunciado hacia el diagnóstico más probable y se consigna que el retinoblastoma ya fue descartado, dejando a la retinopatía del prematuro como única respuesta."
+  },
+  "1161": {
+    "opciones": {
+      "d": "Biopsia quirúrgica abierta de la adenopatía"
+    },
+    "clave": "c",
+    "motivo": "La ecografía con punción guiada era parte legítima del mismo algoritmo y competía con la clave. Se la reemplaza por la biopsia abierta, que las guías desaconsejan explícitamente en la masa cervical de sospecha neoplásica por riesgo de siembra y de comprometer la cirugía definitiva."
+  },
+  "1268": {
+    "stem": "Hombre de 55 años consulta por dolor en epigastrio de 2 horas de evolución, de inicio brusco e intenso. Refiere antecedente de úlcera péptica sin tratamiento. Al examen: abdomen sensible en epigastrio con defensa localizada y matidez hepática disminuida, sin irritación peritoneal generalizada, hemodinámicamente estable. La radiografía de tórax de pie NO muestra neumoperitoneo. ¿Cuál es la conducta más adecuada?",
+    "clave": "d",
+    "motivo": "Dos arreglos. Se elimina la contradicción interna de describir un dolor «en tabla» junto a un abdomen sin irritación peritoneal, y se reemplaza por defensa localizada con matidez hepática disminuida, que eleva la sospecha de perforación sin llegar a peritonitis generalizada. Con la radiografía simple negativa (falla en 10-20% de las perforaciones) la TC pasa a ser el paso correcto, y el ítem deja de chocar con el 1275, cuyo examen abdominal es benigno y por eso se maneja con IBP y endoscopía."
+  },
+  "666": {
+    "stem": "Paciente con una urolitiasis de oxalato de calcio de 6 mm en uréter distal ya diagnosticada, asintomático y en manejo expectante. ¿Cuál es el examen más adecuado y de menor costo para el seguimiento de la progresión del cálculo?",
+    "clave": "b",
+    "motivo": "La clave anterior (radiografía simple para confirmar el diagnóstico) era incorrecta, porque el examen de mayor rendimiento diagnóstico es el pieloTAC sea el cálculo radioopaco o no. Pero corregirla a pieloTAC dejaba la letra igual a la del original, es decir el cambio de composición del cálculo no alteraba la respuesta. Se reorienta el enunciado al SEGUIMIENTO, donde la composición sí manda: un cálculo de oxalato de calcio es radioopaco y se sigue con radiografía simple, mientras que el de ácido úrico del original es radiolúcido e invisible en ella."
+  },
+  "733": {
+    "stem": "Un paciente de 34 años consulta por ardor epigástrico que asciende por el tórax, que aparece varias veces al día y persiste pese a 8 semanas de omeprazol en dosis doble asociado a medidas antirreflujo. Se realiza una endoscopía digestiva alta que muestra mucosa esofágica sin lesiones. El test de ureasa resulta positivo. La conducta más adecuada es:",
+    "clave": "c",
+    "motivo": "La clave anterior (pH-metría) era incorrecta porque con síntomas típicos y endoscopía normal lo indicado es el IBP empírico; pero corregirla a IBP dejaba la letra igual a la del original, o sea que pasar de esofagitis a endoscopía normal no cambiaba la conducta. Se agrega el fracaso documentado de 8 semanas de IBP en dosis doble, que es la indicación real de pH-metría. Queda conceptualmente cercano al ítem 741."
+  },
+  "759": {
+    "stem": "Una paciente con embarazo de 39 semanas, en trabajo de parto inicial, asintomática, se realiza exámenes de orina que muestran desarrollo de Escherichia coli resistente sólo a las cefalosporinas. El tratamiento de elección es:",
+    "opciones": {
+      "a": "Amoxicilina"
+    },
+    "clave": "a",
+    "motivo": "La clave anterior (cotrimoxazol) era incorrecta porque es justamente el fármaco con riesgo de kernicterus cerca del término, pero corregirla a nitrofurantoína dejaba la letra igual a la del original: a las 36 semanas la nitrofurantoína aún es aceptable, así que el cambio de edad gestacional no movía la respuesta. Se lleva el caso a las 39 semanas en trabajo de parto, donde la nitrofurantoína sí está contraindicada, y se reemplaza la ceftriaxona (inútil porque la cepa es resistente a cefalosporinas) por amoxicilina, que la cepa sí es sensible."
+  },
+  "1066": {
+    "stem": "Adolescente de 13 años, obeso, consulta por dolor en cadera izquierda de 8 meses de evolución, actualmente sin dolor, con marcha en rotación externa fija y limitación marcada de la rotación interna. La radiografía AP de pelvis muestra un deslizamiento epifisario femoral proximal izquierdo severo YA CONSOLIDADO, con fisis cerrada y deformidad en giba del cuello femoral. ¿Cuál es el tratamiento más apropiado?",
+    "clave": "d",
+    "motivo": "La clave anterior (osteotomía correctora en un deslizamiento inestable agudo) era incorrecta, porque ahí el tratamiento inicial es la fijación in situ y la realineación multiplica el riesgo de necrosis avascular. Pero corregirla a fijación in situ dejaba la letra igual a la del original. Se traslada el caso a un deslizamiento severo YA CONSOLIDADO con fisis cerrada, situación en que la fijación in situ no tiene sentido y la osteotomía correctora de la deformidad residual es el tratamiento indicado."
+  },
+  "1080": {
+    "stem": "Recién nacido de 34 semanas de gestación, con peso de nacimiento de 2.100 g, que no requirió oxigenoterapia ni ventilación mecánica y sin factores de riesgo adicionales, actualmente cursando su segunda semana de vida. Se evalúa la pauta de tamizaje oftalmológico. Según las guías chilenas, ¿cuál es la conducta correcta respecto al tamizaje de retinopatía del prematuro EN ESTE RECIÉN NACIDO?",
+    "opciones": {
+      "d": "No requiere tamizaje, porque no cumple los criterios de edad gestacional (<32 semanas) ni de peso de nacimiento (<1.500 g)"
+    },
+    "clave": "d",
+    "motivo": "La clave anterior inventaba una regla inexistente («6-8 semanas por tener mayor edad gestacional»), pero corregirla a la pauta real dejaba la letra igual a la del original, porque esa pauta es la misma para todos los prematuros tamizados. Se traslada el pivote a la INDICACIÓN de tamizaje: con 34 semanas y 2.100 g sin oxigenoterapia el recién nacido no cumple los criterios chilenos (<32 semanas o <1.500 g), de modo que la edad gestacional sí cambia la respuesta."
+  },
+  "1187": {
+    "stem": "Hombre de 25 años consulta por masa en testículo derecho de 3 semanas de evolución, indolora, de consistencia dura. La ecografía testicular muestra lesión hipoecoica intratesticular de 6 cm. Los marcadores tumorales revelan: alfa-fetoproteína muy elevada (>10.000 ng/mL), beta-HCG elevada (>50.000 mUI/mL), LDH elevada (>3 veces el valor normal). La tomografía computada muestra múltiples adenopatías retroperitoneales voluminosas (>5 cm) y metástasis pulmonares bilaterales múltiples. Ingresa con disnea de reposo, saturación de 88% al aire ambiente y requerimiento de oxígeno atribuible a la carga metastásica pulmonar. ¿Cuál es el tratamiento inicial de elección?",
+    "clave": "c",
+    "motivo": "La clave anterior (quimioterapia antes de la cirugía) era incorrecta porque el enunciado no describía ningún compromiso vital que justificara diferir la orquiectomía; pero corregirla a orquiectomía dejaba la letra igual a la del original, o sea que pasar de enfermedad localizada a metastásica no cambiaba el primer paso. Se agrega el compromiso respiratorio que sí lo cambia. Queda conceptualmente redundante con los ítems 1205 y 1213, que plantean la misma situación."
+  },
+  "1273": {
+    "stem": "Mujer de 38 años, obesa (IMC 34), multípara, consulta para control de salud y se encuentra completamente asintomática. Una ecografía abdominal solicitada por otra causa muestra incidentalmente microlitiasis vesicular. Niega dolor cólico en hipocondrio derecho, náuseas, fiebre e ictericia. Las pruebas hepáticas son normales. ¿Cuál es la conducta de elección para esta paciente?",
+    "clave": "e",
+    "motivo": "El enunciado se contradecía: abría con tres meses de dolor cólico postprandial con náuseas, es decir colelitiasis sintomática con indicación de colecistectomía electiva, y luego afirmaba que la paciente estaba completamente asintomática. Se elimina la descripción sintomática y queda un hallazgo incidental puro, donde la observación es la conducta correcta."
+  }
+}

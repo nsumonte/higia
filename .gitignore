@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.bak*
+.ipynb_checkpoints/
+eval_out/
+results_gen/
+*.pkl.gz
+*.safetensors

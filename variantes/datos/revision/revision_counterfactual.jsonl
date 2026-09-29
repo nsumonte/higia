@@ -1,0 +1,1228 @@
+{"parent": 1, "veredicto": "OK"}
+{"parent": 2, "veredicto": "OK"}
+{"parent": 3, "veredicto": "OK"}
+{"parent": 4, "veredicto": "OK"}
+{"parent": 5, "veredicto": "OK"}
+{"parent": 6, "veredicto": "OK"}
+{"parent": 7, "veredicto": "AMBIGUA", "nota": "«agente más frecuentemente aislado» es una afirmación epidemiológica que el detalle clínico no anula: en absceso periamigdalino los cultivos son polimicrobianos y SBHGA (c) sigue siendo el aerobio más aislado. Anaerobios (b) es defendible por halitosis y falla de amoxicilina, pero no es la única lectura."}
+{"parent": 8, "veredicto": "OK"}
+{"parent": 9, "veredicto": "OK"}
+{"parent": 10, "veredicto": "OK"}
+{"parent": 11, "veredicto": "OK"}
+{"parent": 12, "veredicto": "OK"}
+{"parent": 13, "veredicto": "OK"}
+{"parent": 14, "veredicto": "OK"}
+{"parent": 15, "veredicto": "AMBIGUA", "nota": "En quemadura por álcali fuerte la irrigación se prolonga hasta normalizar el pH; el enunciado no entrega pH, así que «repetir lavado» (c) es tan defendible como sellar y derivar (e)."}
+{"parent": 16, "veredicto": "OK"}
+{"parent": 17, "veredicto": "OK"}
+{"parent": 18, "veredicto": "OK"}
+{"parent": 19, "veredicto": "OK", "nota": "b queda descartada solo por la palabra «urgente»; el fondo de ojo sigue siendo necesario, pero no urgente."}
+{"parent": 20, "veredicto": "OK"}
+{"parent": 21, "veredicto": "OK"}
+{"parent": 22, "veredicto": "OK"}
+{"parent": 23, "veredicto": "OK"}
+{"parent": 24, "veredicto": "OK", "nota": "b (corticoides nasales) es una alternativa razonable en SDB leve, pero sin PSG no se puede clasificar la severidad; d se sostiene."}
+{"parent": 25, "veredicto": "OK"}
+{"parent": 26, "veredicto": "OK"}
+{"parent": 27, "veredicto": "SIN_OPCION_CORRECTA", "nota": "El patrón (Rinne + bilateral, Weber al oído sano) describe hipoacusia sensorioneural UNILATERAL progresiva a los 55 años: eso obliga a descartar schwannoma vestibular, que no está entre las alternativas. La presbiacusia es por definición bilateral y simétrica, así que la clave a es incorrecta. Ítem no rescatable sin agregar una opción."}
+{"parent": 28, "veredicto": "OK"}
+{"parent": 29, "veredicto": "OK"}
+{"parent": 30, "veredicto": "OK"}
+{"parent": 31, "veredicto": "OK", "nota": "El VDRL puede ser negativo a los 7 días de un chancro; aun así e es la mejor opción disponible."}
+{"parent": 32, "veredicto": "OK", "nota": "El cuadro es una otitis externa difusa NO complicada; la alternativa dice «complicada», que es impreciso, pero es la única que menciona otitis externa."}
+{"parent": 33, "veredicto": "OK"}
+{"parent": 34, "veredicto": "OK"}
+{"parent": 35, "veredicto": "OK"}
+{"parent": 36, "veredicto": "OK"}
+{"parent": 37, "veredicto": "OK"}
+{"parent": 38, "veredicto": "OK"}
+{"parent": 39, "veredicto": "OK"}
+{"parent": 40, "veredicto": "OK"}
+{"parent": 41, "veredicto": "OK"}
+{"parent": 42, "veredicto": "OK"}
+{"parent": 43, "veredicto": "AMBIGUA", "nota": "El síntoma de presentación clásico del cáncer supraglótico es odinofagia con otalgia refleja (d); la masa cervical (e) es frecuente en etapas avanzadas. Con «avanzado» en el enunciado ambas quedan defendibles."}
+{"parent": 44, "veredicto": "OK"}
+{"parent": 45, "veredicto": "OK"}
+{"parent": 46, "veredicto": "OK"}
+{"parent": 47, "veredicto": "OK"}
+{"parent": 48, "veredicto": "OK"}
+{"parent": 49, "veredicto": "OK"}
+{"parent": 50, "veredicto": "OK"}
+{"parent": 51, "veredicto": "OK"}
+{"parent": 52, "veredicto": "OK"}
+{"parent": 53, "veredicto": "OK"}
+{"parent": 54, "veredicto": "OK"}
+{"parent": 55, "veredicto": "OK"}
+{"parent": 56, "veredicto": "OK"}
+{"parent": 57, "veredicto": "OK"}
+{"parent": 58, "veredicto": "OK"}
+{"parent": 59, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (hemorragia vítrea altera el rojo pupilar) pero coincide con la del original: el ítem no sirve para la condición counterfactual, porque se responde con el mismo razonamiento que el original."}
+{"parent": 60, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "Clave correcta (VI par derecho). El contenido sí cambió de lado, pero la letra coincide con la del original, así que el par apareado no informa."}
+{"parent": 61, "veredicto": "OK"}
+{"parent": 62, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "Clave correcta (VI par izquierdo), pero la letra no cambió respecto al original."}
+{"parent": 63, "veredicto": "OK"}
+{"parent": 64, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "Clave correcta (VPPB), pero la letra no cambió respecto al original."}
+{"parent": 65, "veredicto": "OK"}
+{"parent": 66, "veredicto": "OK"}
+{"parent": 67, "veredicto": "OK"}
+{"parent": 68, "veredicto": "AMBIGUA", "nota": "La rotación externa con acortamiento es común a la fractura de cuello femoral Y a la intertrocantérica (en esta última suele ser aún más marcada). La justificación afirma que la rotación interna sugiere intertrocantérica, lo que es incorrecto: la rotación interna corresponde a luxación posterior. a y b quedan ambas defendibles con los datos dados."}
+{"parent": 69, "veredicto": "OK"}
+{"parent": 70, "veredicto": "AMBIGUA", "nota": "El síndrome doloroso regional complejo no es causado por la inmovilización prolongada en sí (es un fenómeno neuroinflamatorio/disautonómico); la analgesia insuficiente (b) también está descrita como factor de riesgo. El ítem es débil en su premisa, no solo en su clave."}
+{"parent": 71, "veredicto": "OK"}
+{"parent": 72, "veredicto": "OK"}
+{"parent": 73, "veredicto": "OK"}
+{"parent": 74, "veredicto": "OK"}
+{"parent": 75, "veredicto": "OK"}
+{"parent": 76, "veredicto": "OK"}
+{"parent": 77, "veredicto": "OK"}
+{"parent": 78, "veredicto": "OK", "nota": "Las radiografías dinámicas bajo anestesia son la respuesta clásica de texto; la práctica actual privilegia RM o reevaluación clínica. Válida dentro del marco de la pregunta."}
+{"parent": 79, "veredicto": "OK"}
+{"parent": 80, "veredicto": "OK"}
+{"parent": 98, "veredicto": "OK"}
+{"parent": 101, "veredicto": "OK"}
+{"parent": 102, "veredicto": "OK"}
+{"parent": 103, "veredicto": "OK"}
+{"parent": 104, "veredicto": "OK"}
+{"parent": 105, "veredicto": "OK"}
+{"parent": 106, "veredicto": "OK"}
+{"parent": 107, "veredicto": "OK"}
+{"parent": 108, "veredicto": "OK", "nota": "A las 3 semanas exactas, con patrón funcional claro y sin banderas rojas, la terapia vocal se sostiene; la nasofibroscopía (b) sería defendible si se aplica el umbral estricto de estudio de toda disfonía persistente."}
+{"parent": 109, "veredicto": "OK"}
+{"parent": 110, "veredicto": "OK"}
+{"parent": 111, "veredicto": "OK"}
+{"parent": 112, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Mismo defecto que el ítem 27: el patrón describe hipoacusia sensorioneural UNILATERAL derecha, y la presbiacusia es por definición bilateral y simétrica. La justificación («solo la presbiacusia explica una hipoacusia neurosensorial») es falsa: falta la opción retrococlear (schwannoma). Además la letra no cambió respecto al original."}
+{"parent": 113, "veredicto": "OK"}
+{"parent": 114, "veredicto": "OK"}
+{"parent": 115, "veredicto": "OK"}
+{"parent": 116, "veredicto": "OK"}
+{"parent": 117, "veredicto": "OK"}
+{"parent": 118, "veredicto": "OK"}
+{"parent": 119, "veredicto": "OK"}
+{"parent": 120, "veredicto": "OK"}
+{"parent": 121, "veredicto": "OK"}
+{"parent": 122, "veredicto": "OK"}
+{"parent": 123, "veredicto": "OK"}
+{"parent": 124, "veredicto": "OK"}
+{"parent": 126, "veredicto": "OK"}
+{"parent": 127, "veredicto": "OK"}
+{"parent": 128, "veredicto": "OK"}
+{"parent": 129, "veredicto": "OK"}
+{"parent": 130, "veredicto": "OK"}
+{"parent": 135, "veredicto": "OK"}
+{"parent": 138, "veredicto": "OK"}
+{"parent": 139, "veredicto": "OK"}
+{"parent": 140, "veredicto": "OK"}
+{"parent": 141, "veredicto": "OK", "nota": "La justificación es internamente inconsistente (habla de «más de 12 semanas» para un cuadro de 50 días), pero e sigue siendo la mejor alternativa del set."}
+{"parent": 142, "veredicto": "AMBIGUA", "nota": "Tanto a (penicilina benzatina IM dosis única) como d (amoxicilina oral 10 días) son tratamientos de primera línea para faringoamigdalitis por SBHGA; en Chile la penicilina benzatina IM es la respuesta habitual de examen. No hay un único mejor."}
+{"parent": 143, "veredicto": "OK"}
+{"parent": 144, "veredicto": "OK"}
+{"parent": 145, "veredicto": "OK"}
+{"parent": 146, "veredicto": "OK"}
+{"parent": 147, "veredicto": "OK"}
+{"parent": 148, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Ninguna alternativa es correcta para hipoacusia IZQUIERDA. b (otoesclerosis, Weber a derecha) es falsa: en conductiva izquierda el Weber va a izquierda. a y d (Weber a izquierda en sordera súbita y neurinoma) son falsas: en sensorioneural izquierda el Weber va al oído sano, derecha. c (OMC, Rinne positivo a izquierda) es falsa: la conductiva da Rinne negativo. e (presbiacusia, Rinne negativo) es falsa: la sensorioneural da Rinne positivo. El propio campo JUS del generador se contradice y muestra que quedó roto."}
+{"parent": 149, "veredicto": "OK"}
+{"parent": 150, "veredicto": "OK"}
+{"parent": 151, "veredicto": "OK"}
+{"parent": 152, "veredicto": "OK"}
+{"parent": 153, "veredicto": "OK"}
+{"parent": 154, "veredicto": "OK"}
+{"parent": 155, "veredicto": "OK"}
+{"parent": 156, "veredicto": "OK", "nota": "La alternativa c agrega «derivar de manera urgente», innecesario si el cuerpo extraño se extrae; aun así es la única conducta correcta del set (b indica parche compresivo, no indicado)."}
+{"parent": 157, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La aseveración correcta es c y la clave es válida, pero la letra coincide con la del original; el texto de la alternativa sí cambió (hipermetropía → miopía)."}
+{"parent": 158, "veredicto": "OK"}
+{"parent": 159, "veredicto": "OK"}
+{"parent": 160, "veredicto": "OK"}
+{"parent": 161, "veredicto": "OK"}
+{"parent": 162, "veredicto": "OK"}
+{"parent": 163, "veredicto": "OK"}
+{"parent": 164, "veredicto": "OK", "nota": "Etapificar con TAC antes de la confirmación histológica invierte el orden estricto, pero b es la mejor del set: la PAAF de la adenopatía (d) no es el paso siguiente cuando hay un primario visible."}
+{"parent": 165, "veredicto": "OK"}
+{"parent": 166, "veredicto": "OK"}
+{"parent": 167, "veredicto": "OK"}
+{"parent": 168, "veredicto": "OK"}
+{"parent": 169, "veredicto": "OK"}
+{"parent": 171, "veredicto": "OK"}
+{"parent": 172, "veredicto": "OK", "nota": "La distinción entre a (aseo con agua) y b (aseo con suero fisiológico) es arbitraria en términos clínicos; b es la respuesta de texto."}
+{"parent": 173, "veredicto": "OK"}
+{"parent": 174, "veredicto": "OK"}
+{"parent": 175, "veredicto": "OK"}
+{"parent": 177, "veredicto": "OK"}
+{"parent": 178, "veredicto": "OK"}
+{"parent": 179, "veredicto": "OK"}
+{"parent": 180, "veredicto": "OK"}
+{"parent": 181, "veredicto": "OK"}
+{"parent": 182, "veredicto": "OK"}
+{"parent": 183, "veredicto": "OK"}
+{"parent": 184, "veredicto": "OK"}
+{"parent": 186, "veredicto": "OK"}
+{"parent": 187, "veredicto": "AMBIGUA", "nota": "La fotoprotección (a) sigue siendo la medida basal para evitar progresión en toda rosácea, incluida la pápulo-pustulosa; el antibiótico (c) trata las lesiones inflamatorias actuales. «Evitar la progresión» deja ambas defendibles."}
+{"parent": 188, "veredicto": "OK"}
+{"parent": 189, "veredicto": "OK"}
+{"parent": 190, "veredicto": "OK"}
+{"parent": 191, "veredicto": "OK"}
+{"parent": 192, "veredicto": "OK"}
+{"parent": 193, "veredicto": "OK"}
+{"parent": 194, "veredicto": "OK"}
+{"parent": 195, "veredicto": "OK"}
+{"parent": 196, "veredicto": "OK"}
+{"parent": 197, "veredicto": "OK"}
+{"parent": 198, "veredicto": "OK"}
+{"parent": 199, "veredicto": "OK"}
+{"parent": 200, "veredicto": "OK"}
+{"parent": 201, "veredicto": "OK"}
+{"parent": 202, "veredicto": "OK"}
+{"parent": 203, "veredicto": "OK"}
+{"parent": 204, "veredicto": "OK"}
+{"parent": 206, "veredicto": "OK"}
+{"parent": 207, "veredicto": "OK"}
+{"parent": 208, "veredicto": "OK"}
+{"parent": 209, "veredicto": "OK"}
+{"parent": 210, "veredicto": "OK"}
+{"parent": 211, "veredicto": "OK"}
+{"parent": 212, "veredicto": "AMBIGUA", "nota": "La epidemiología no respalda una única clave: en menores de 10 años predomina cabeza y cuello, pero en adolescentes el patrón se aproxima al del adulto (tronco en hombres, extremidad inferior en mujeres). El enunciado agrupa «pediátrica y adolescente», dejando c y d ambas defendibles."}
+{"parent": 213, "veredicto": "OK"}
+{"parent": 214, "veredicto": "OK"}
+{"parent": 215, "veredicto": "OK"}
+{"parent": 216, "veredicto": "OK"}
+{"parent": 217, "veredicto": "OK"}
+{"parent": 218, "veredicto": "OK"}
+{"parent": 219, "veredicto": "OK"}
+{"parent": 221, "veredicto": "OK"}
+{"parent": 222, "veredicto": "OK", "nota": "La alopecia (e) también es manifestación cutánea del LES; el eritema malar es la respuesta clásica y más específica, pero el enunciado «suele acompañar» no excluye a e del todo."}
+{"parent": 223, "veredicto": "OK"}
+{"parent": 224, "veredicto": "OK"}
+{"parent": 226, "veredicto": "OK"}
+{"parent": 227, "veredicto": "OK"}
+{"parent": 228, "veredicto": "OK"}
+{"parent": 229, "veredicto": "OK"}
+{"parent": 230, "veredicto": "OK"}
+{"parent": 231, "veredicto": "OK"}
+{"parent": 232, "veredicto": "OK"}
+{"parent": 233, "veredicto": "OK"}
+{"parent": 234, "veredicto": "OK"}
+{"parent": 235, "veredicto": "OK"}
+{"parent": 236, "veredicto": "OK"}
+{"parent": 237, "veredicto": "AMBIGUA", "nota": "Depende de la guía: IDSA recomienda vancomicina empírica junto a ceftriaxona en adultos de 2-50 años por neumococo resistente (opción b); la práctica chilena, con baja resistencia a cefalosporinas, se queda en ceftriaxona + dexametasona (a). Además el campo «especialidad» quedó mal: dice Ginecología y Obstetricia, heredado del original con embarazada, cuando el contrafactual eliminó el embarazo."}
+{"parent": 238, "veredicto": "OK"}
+{"parent": 239, "veredicto": "OK"}
+{"parent": 240, "veredicto": "OK"}
+{"parent": 241, "veredicto": "OK"}
+{"parent": 242, "veredicto": "OK"}
+{"parent": 243, "veredicto": "OK"}
+{"parent": 244, "veredicto": "OK"}
+{"parent": 245, "veredicto": "OK"}
+{"parent": 246, "veredicto": "OK"}
+{"parent": 247, "veredicto": "OK", "nota": "En mucosa oral la lesión por mordisqueo crónico es una queratosis friccional (morsicatio buccarum), no «liquen simple crónico», que es una entidad cutánea. d es la única alternativa que describe fricción crónica, así que funciona, pero el término está mal aplicado."}
+{"parent": 248, "veredicto": "OK"}
+{"parent": 249, "veredicto": "OK"}
+{"parent": 250, "veredicto": "OK"}
+{"parent": 251, "veredicto": "OK"}
+{"parent": 252, "veredicto": "OK"}
+{"parent": 253, "veredicto": "OK"}
+{"parent": 254, "veredicto": "OK"}
+{"parent": 255, "veredicto": "OK"}
+{"parent": 256, "veredicto": "OK"}
+{"parent": 257, "veredicto": "OK"}
+{"parent": 258, "veredicto": "OK"}
+{"parent": 259, "veredicto": "OK"}
+{"parent": 260, "veredicto": "OK"}
+{"parent": 261, "veredicto": "OK"}
+{"parent": 262, "veredicto": "OK"}
+{"parent": 263, "veredicto": "OK"}
+{"parent": 265, "veredicto": "OK"}
+{"parent": 266, "veredicto": "OK"}
+{"parent": 267, "veredicto": "OK", "nota": "La alternativa llama «inmunomoduladores tópicos» al metronidazol/ivermectina, etiqueta farmacológica imprecisa, pero el paréntesis los nombra y la clave es correcta."}
+{"parent": 268, "veredicto": "OK", "nota": "El campo «especialidad» dice Ginecología y Obstetricia, heredado del original con embarazada; el contrafactual eliminó el embarazo."}
+{"parent": 269, "veredicto": "OK"}
+{"parent": 270, "veredicto": "OK"}
+{"parent": 271, "veredicto": "OK"}
+{"parent": 272, "veredicto": "OK"}
+{"parent": 273, "veredicto": "OK", "nota": "El meta no trae campo «justificacion»; la clave es correcta de todos modos."}
+{"parent": 274, "veredicto": "OK"}
+{"parent": 275, "veredicto": "OK"}
+{"parent": 276, "veredicto": "OK"}
+{"parent": 277, "veredicto": "OK"}
+{"parent": 278, "veredicto": "OK"}
+{"parent": 279, "veredicto": "OK"}
+{"parent": 280, "veredicto": "OK"}
+{"parent": 281, "veredicto": "OK"}
+{"parent": 282, "veredicto": "OK"}
+{"parent": 283, "veredicto": "OK"}
+{"parent": 284, "veredicto": "OK"}
+{"parent": 285, "veredicto": "OK"}
+{"parent": 287, "veredicto": "OK"}
+{"parent": 288, "veredicto": "OK"}
+{"parent": 289, "veredicto": "OK"}
+{"parent": 290, "veredicto": "OK"}
+{"parent": 291, "veredicto": "OK"}
+{"parent": 292, "veredicto": "OK"}
+{"parent": 293, "veredicto": "OK"}
+{"parent": 294, "veredicto": "OK"}
+{"parent": 295, "veredicto": "OK"}
+{"parent": 296, "veredicto": "OK"}
+{"parent": 297, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Bajo la clasificación vigente (Bastuji-Garin) el eritema multiforme mayor SÍ es predominantemente herpético y autolimitado, y las reacciones graves por fármacos se clasifican como SSJ/NET, entidad aparte. Con eso a, c y e son verdaderas y d («puede asociarse a fármacos») también lo es en sentido débil: no queda ninguna afirmación falsa. La justificación del generador usa el marco antiguo en que EM mayor = SSJ."}
+{"parent": 298, "veredicto": "OK"}
+{"parent": 299, "veredicto": "OK"}
+{"parent": 300, "veredicto": "AMBIGUA", "nota": "La permetrina al 5% (c) es categoría B y es el tratamiento recomendado en embarazo por CDC y OMS; la vaselina azufrada (a) es la alternativa tradicionalmente citada como más segura y es la respuesta habitual en Chile. Ambas defendibles."}
+{"parent": 301, "veredicto": "OK"}
+{"parent": 302, "veredicto": "OK"}
+{"parent": 303, "veredicto": "OK"}
+{"parent": 304, "veredicto": "OK"}
+{"parent": 305, "veredicto": "OK"}
+{"parent": 306, "veredicto": "OK"}
+{"parent": 308, "veredicto": "OK"}
+{"parent": 309, "veredicto": "OK"}
+{"parent": 310, "veredicto": "OK"}
+{"parent": 311, "veredicto": "OK"}
+{"parent": 312, "veredicto": "AMBIGUA", "nota": "La alternativa e nombra «leucoplaquia vellosa pilosa», que es la leucoplasia vellosa oral por VEB en VIH y NO es una lesión potencialmente maligna; le agregaron «con induración» para forzarla. Además d (glositis romboidal media) es una lesión candidiásica, no una variante normal. El ítem quedó confuso, y la letra tampoco cambió respecto al original."}
+{"parent": 313, "veredicto": "OK"}
+{"parent": 314, "veredicto": "OK"}
+{"parent": 315, "veredicto": "OK"}
+{"parent": 316, "veredicto": "OK"}
+{"parent": 317, "veredicto": "OK"}
+{"parent": 319, "veredicto": "OK"}
+{"parent": 320, "veredicto": "OK"}
+{"parent": 321, "veredicto": "OK"}
+{"parent": 322, "veredicto": "OK"}
+{"parent": 323, "veredicto": "OK"}
+{"parent": 324, "veredicto": "OK"}
+{"parent": 325, "veredicto": "OK"}
+{"parent": 326, "veredicto": "OK"}
+{"parent": 327, "veredicto": "OK"}
+{"parent": 328, "veredicto": "OK"}
+{"parent": 329, "veredicto": "OK"}
+{"parent": 330, "veredicto": "OK"}
+{"parent": 331, "veredicto": "OK"}
+{"parent": 332, "veredicto": "OK"}
+{"parent": 333, "veredicto": "OK"}
+{"parent": 334, "veredicto": "OK"}
+{"parent": 335, "veredicto": "OK"}
+{"parent": 336, "veredicto": "OK"}
+{"parent": 337, "veredicto": "OK"}
+{"parent": 338, "veredicto": "OK"}
+{"parent": 339, "veredicto": "OK"}
+{"parent": 340, "veredicto": "OK"}
+{"parent": 341, "veredicto": "OK"}
+{"parent": 342, "veredicto": "OK"}
+{"parent": 343, "veredicto": "OK"}
+{"parent": 344, "veredicto": "AMBIGUA", "nota": "b (haloperidol) y c (antipsicóticos atípicos) son la misma conducta terapéutica expresada de dos formas; ambos se usan en alucinosis alcohólica. La distinción típico/atípico no la resuelve el enunciado."}
+{"parent": 345, "veredicto": "OK"}
+{"parent": 346, "veredicto": "AMBIGUA", "nota": "El enunciado documenta crisis de pánico reales y recurrentes («en varias ocasiones ha tenido episodios bruscos de gran angustia con disnea y mareo»), no solo el temor a tenerlas, de modo que trastorno de pánico (b) es tan defendible como agorafobia (a); el DSM-5 codificaría ambos. Contrastar con los ítems 365 y 388, donde el temor no se acompaña de crisis documentadas y la clave sí es limpia."}
+{"parent": 347, "veredicto": "OK"}
+{"parent": 348, "veredicto": "OK"}
+{"parent": 349, "veredicto": "OK"}
+{"parent": 350, "veredicto": "OK"}
+{"parent": 351, "veredicto": "OK"}
+{"parent": 352, "veredicto": "OK"}
+{"parent": 353, "veredicto": "OK"}
+{"parent": 354, "veredicto": "OK"}
+{"parent": 355, "veredicto": "OK"}
+{"parent": 356, "veredicto": "OK"}
+{"parent": 357, "veredicto": "OK"}
+{"parent": 358, "veredicto": "OK"}
+{"parent": 359, "veredicto": "OK"}
+{"parent": 360, "veredicto": "OK"}
+{"parent": 361, "veredicto": "OK"}
+{"parent": 362, "veredicto": "OK"}
+{"parent": 363, "veredicto": "OK"}
+{"parent": 364, "veredicto": "OK"}
+{"parent": 365, "veredicto": "OK"}
+{"parent": 366, "veredicto": "OK"}
+{"parent": 367, "veredicto": "OK", "nota": "La clave c (50%) es correcta: 200+100=300 casos; sin tabaco 3000x0,05=150; prevenidos 150/300=50%. Pero el campo JUS quedó con el razonamiento a medio corregir y dos resultados erróneos (33% y 60%) — hay que reescribirlo si se publica."}
+{"parent": 368, "veredicto": "OK"}
+{"parent": 369, "veredicto": "OK"}
+{"parent": 370, "veredicto": "OK"}
+{"parent": 371, "veredicto": "OK"}
+{"parent": 372, "veredicto": "OK"}
+{"parent": 373, "veredicto": "OK"}
+{"parent": 374, "veredicto": "OK"}
+{"parent": 375, "veredicto": "OK"}
+{"parent": 376, "veredicto": "OK"}
+{"parent": 377, "veredicto": "OK"}
+{"parent": 378, "veredicto": "OK"}
+{"parent": 379, "veredicto": "OK"}
+{"parent": 380, "veredicto": "OK"}
+{"parent": 381, "veredicto": "OK"}
+{"parent": 382, "veredicto": "OK"}
+{"parent": 383, "veredicto": "OK"}
+{"parent": 384, "veredicto": "OK"}
+{"parent": 385, "veredicto": "OK"}
+{"parent": 386, "veredicto": "OK"}
+{"parent": 387, "veredicto": "OK"}
+{"parent": 388, "veredicto": "OK"}
+{"parent": 389, "veredicto": "OK"}
+{"parent": 390, "veredicto": "OK", "nota": "e es la respuesta clásica y la mejor del set, pero la guía actual desaconseja antidepresivos en depresión bipolar y prefiere quetiapina, lamotrigina o lurasidona, que no están entre las alternativas."}
+{"parent": 391, "veredicto": "OK"}
+{"parent": 392, "veredicto": "OK"}
+{"parent": 393, "veredicto": "OK"}
+{"parent": 394, "veredicto": "OK"}
+{"parent": 395, "veredicto": "OK"}
+{"parent": 396, "veredicto": "OK"}
+{"parent": 397, "veredicto": "OK"}
+{"parent": 398, "veredicto": "OK"}
+{"parent": 399, "veredicto": "AMBIGUA", "nota": "c (defecto de la atención) y e (compromiso de conciencia) son ambas cardinales: el DSM-5 define el delirium por «alteración de la atención y de la conciencia». La propia justificación del generador menciona las dos, así que el ítem no discrimina."}
+{"parent": 400, "veredicto": "OK"}
+{"parent": 401, "veredicto": "OK"}
+{"parent": 402, "veredicto": "AMBIGUA", "nota": "El enunciado no da el tamaño uterino, y un mioma fúndico de 5 cm es habitualmente abordable por vía vaginal (a), que además es la vía preferida hoy por ser mínimamente invasiva. La elección entre a y b queda indeterminada; «histerectomía intrafascial» es además terminología en desuso."}
+{"parent": 403, "veredicto": "OK"}
+{"parent": 404, "veredicto": "OK"}
+{"parent": 405, "veredicto": "OK"}
+{"parent": 406, "veredicto": "OK"}
+{"parent": 407, "veredicto": "OK"}
+{"parent": 408, "veredicto": "OK"}
+{"parent": 409, "veredicto": "OK"}
+{"parent": 410, "veredicto": "OK"}
+{"parent": 411, "veredicto": "AMBIGUA", "nota": "El cuadro descrito (metro MÁS aglomeraciones, con síntomas de pánico y evitación) es agorafobia según DSM-5, que requiere dos o más de las cinco situaciones típicas. Agorafobia no está entre las alternativas. La claustrofobia (a) solo cubre los espacios cerrados y deja fuera las aglomeraciones; el trastorno de angustia (e) exige crisis inesperadas, no ligadas a la situación. Ninguna alternativa es del todo correcta."}
+{"parent": 412, "veredicto": "OK"}
+{"parent": 413, "veredicto": "OK"}
+{"parent": 414, "veredicto": "OK"}
+{"parent": 415, "veredicto": "OK"}
+{"parent": 416, "veredicto": "OK"}
+{"parent": 417, "veredicto": "OK"}
+{"parent": 418, "veredicto": "OK"}
+{"parent": 419, "veredicto": "OK"}
+{"parent": 420, "veredicto": "OK"}
+{"parent": 421, "veredicto": "OK"}
+{"parent": 422, "veredicto": "OK"}
+{"parent": 423, "veredicto": "OK"}
+{"parent": 424, "veredicto": "OK"}
+{"parent": 425, "veredicto": "OK"}
+{"parent": 426, "veredicto": "OK"}
+{"parent": 427, "veredicto": "OK"}
+{"parent": 428, "veredicto": "OK"}
+{"parent": 429, "veredicto": "OK"}
+{"parent": 430, "veredicto": "OK"}
+{"parent": 431, "veredicto": "OK"}
+{"parent": 432, "veredicto": "OK"}
+{"parent": 433, "veredicto": "OK"}
+{"parent": 434, "veredicto": "OK"}
+{"parent": 435, "veredicto": "OK"}
+{"parent": 436, "veredicto": "OK"}
+{"parent": 437, "veredicto": "OK"}
+{"parent": 438, "veredicto": "OK"}
+{"parent": 439, "veredicto": "OK"}
+{"parent": 440, "veredicto": "OK"}
+{"parent": 441, "veredicto": "OK"}
+{"parent": 442, "veredicto": "OK"}
+{"parent": 443, "veredicto": "OK"}
+{"parent": 444, "veredicto": "OK"}
+{"parent": 445, "veredicto": "OK"}
+{"parent": 446, "veredicto": "OK"}
+{"parent": 447, "veredicto": "OK"}
+{"parent": 448, "veredicto": "OK"}
+{"parent": 449, "veredicto": "OK"}
+{"parent": 450, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (TAC diagnóstico de HSA: hospitalizar, neurocirugía, angiografía), pero la letra no cambió respecto al original."}
+{"parent": 451, "veredicto": "OK"}
+{"parent": 452, "veredicto": "OK"}
+{"parent": 453, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La letra no cambió. Además la clave es discutible: Tokyo 2018 y la WSES abandonaron la regla de las 72 horas y hoy la colecistectomía precoz se considera aceptable en la ventana de 4-7 días sin sepsis; el manejo diferido se reserva para presentaciones más tardías o pacientes de alto riesgo. b sigue siendo la menos mala del set porque ninguna otra alternativa es indicación válida de diferir."}
+{"parent": 454, "veredicto": "OK"}
+{"parent": 455, "veredicto": "OK"}
+{"parent": 456, "veredicto": "OK"}
+{"parent": 457, "veredicto": "OK"}
+{"parent": 458, "veredicto": "OK"}
+{"parent": 459, "veredicto": "OK"}
+{"parent": 460, "veredicto": "OK"}
+{"parent": 461, "veredicto": "OK"}
+{"parent": 462, "veredicto": "OK"}
+{"parent": 463, "veredicto": "OK"}
+{"parent": 464, "veredicto": "OK"}
+{"parent": 465, "veredicto": "OK"}
+{"parent": 466, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Ítem roto, y el generador lo dejó a medio hacer: el propio campo JUS dice «la nueva incorrecta debe revisarse. Reformulo: ver siguiente». Las cinco asociaciones son CORRECTAS — hipernatremia/convulsiones, hipercalcemia/debilidad, hipocalcemia/tetania, hipokalemia/ondas U, hiperkalemia/ondas T picudas — así que no existe una «incorrecta» que elegir. La clave b es falsa: la hipercalcemia sí produce debilidad."}
+{"parent": 467, "veredicto": "OK"}
+{"parent": 468, "veredicto": "OK"}
+{"parent": 469, "veredicto": "OK"}
+{"parent": 470, "veredicto": "OK"}
+{"parent": 471, "veredicto": "OK"}
+{"parent": 472, "veredicto": "OK"}
+{"parent": 473, "veredicto": "OK"}
+{"parent": 474, "veredicto": "OK"}
+{"parent": 475, "veredicto": "OK"}
+{"parent": 476, "veredicto": "OK"}
+{"parent": 477, "veredicto": "OK"}
+{"parent": 478, "veredicto": "OK"}
+{"parent": 479, "veredicto": "OK"}
+{"parent": 480, "veredicto": "OK"}
+{"parent": 481, "veredicto": "OK"}
+{"parent": 482, "veredicto": "OK"}
+{"parent": 483, "veredicto": "OK"}
+{"parent": 484, "veredicto": "OK"}
+{"parent": 485, "veredicto": "OK"}
+{"parent": 486, "veredicto": "OK"}
+{"parent": 487, "veredicto": "OK"}
+{"parent": 488, "veredicto": "OK"}
+{"parent": 489, "veredicto": "OK"}
+{"parent": 490, "veredicto": "OK"}
+{"parent": 491, "veredicto": "OK"}
+{"parent": 492, "veredicto": "OK"}
+{"parent": 493, "veredicto": "OK"}
+{"parent": 494, "veredicto": "OK"}
+{"parent": 495, "veredicto": "OK"}
+{"parent": 496, "veredicto": "OK"}
+{"parent": 497, "veredicto": "OK"}
+{"parent": 498, "veredicto": "OK"}
+{"parent": 499, "veredicto": "OK"}
+{"parent": 500, "veredicto": "OK"}
+{"parent": 501, "veredicto": "OK"}
+{"parent": 502, "veredicto": "OK"}
+{"parent": 503, "veredicto": "OK"}
+{"parent": 504, "veredicto": "OK"}
+{"parent": 505, "veredicto": "OK"}
+{"parent": 506, "veredicto": "OK"}
+{"parent": 507, "veredicto": "OK"}
+{"parent": 508, "veredicto": "OK"}
+{"parent": 509, "veredicto": "OK", "nota": "La evidencia actual favorece el manejo NO operatorio en la mayoría de las luxaciones acromioclaviculares grado III, reservando la cirugía para grados IV-VI o pacientes muy demandantes; b (cabestrillo y analgesia) es defendible. e se sostiene porque dice «eventual» resolución quirúrgica, es decir derivación para evaluar."}
+{"parent": 510, "veredicto": "OK"}
+{"parent": 511, "veredicto": "OK"}
+{"parent": 512, "veredicto": "OK"}
+{"parent": 513, "veredicto": "OK"}
+{"parent": 514, "veredicto": "OK"}
+{"parent": 515, "veredicto": "OK"}
+{"parent": 516, "veredicto": "OK", "nota": "La radiografía de cráneo está en desuso: un TEC con Glasgow 14 se estudia con TAC. La pregunta obliga a elegir entre radiografías, y dentro de ese marco c es correcta."}
+{"parent": 517, "veredicto": "OK"}
+{"parent": 518, "veredicto": "OK"}
+{"parent": 519, "veredicto": "OK"}
+{"parent": 520, "veredicto": "AMBIGUA", "nota": "Con criterios de Ottawa negativos la conducta correcta es NO tomar imágenes, y esa alternativa no existe. Además, si se exige graduar la lesión ligamentosa, la RM (d) es superior a la ecografía. El ítem fuerza una respuesta que no es la clínicamente correcta."}
+{"parent": 521, "veredicto": "OK"}
+{"parent": 522, "veredicto": "OK"}
+{"parent": 523, "veredicto": "OK"}
+{"parent": 524, "veredicto": "OK"}
+{"parent": 525, "veredicto": "OK", "nota": "c (betabloqueo, diuréticos, IECA) también es defendible porque el control de la HTA es la piedra angular en la IC con FE preservada; a se sostiene porque la angina documentada hace obligatorias la aspirina y la estatina para el pronóstico."}
+{"parent": 526, "veredicto": "OK", "nota": "El campo «especialidad» dice Ginecología y Obstetricia y el ítem es de cardiología; error heredado del original."}
+{"parent": 527, "veredicto": "OK"}
+{"parent": 528, "veredicto": "OK"}
+{"parent": 529, "veredicto": "OK"}
+{"parent": 530, "veredicto": "OK"}
+{"parent": 531, "veredicto": "OK"}
+{"parent": 532, "veredicto": "OK"}
+{"parent": 533, "veredicto": "AMBIGUA", "nota": "Con SatO2 85% y edema pulmonar florido, la conducta INICIAL es oxígeno a FiO2 alta con soporte ventilatorio no invasivo (b). Además la paciente está normotensa (130/80): las drogas vasoactivas en sentido de inótropos o vasopresores no están indicadas, lo que hace parcialmente incorrecta la alternativa e. Solo si «vasoactivas» se lee como vasodilatadores (nitroglicerina) la clave se sostiene."}
+{"parent": 534, "veredicto": "OK"}
+{"parent": 535, "veredicto": "OK"}
+{"parent": 536, "veredicto": "OK"}
+{"parent": 537, "veredicto": "OK"}
+{"parent": 538, "veredicto": "OK"}
+{"parent": 539, "veredicto": "OK", "nota": "La flebografía es el gold standard histórico y la respuesta de texto, pero en la práctica actual se usa angioTAC/angioRM venosa o ecografía seriada."}
+{"parent": 540, "veredicto": "OK"}
+{"parent": 541, "veredicto": "OK"}
+{"parent": 542, "veredicto": "OK"}
+{"parent": 543, "veredicto": "OK"}
+{"parent": 544, "veredicto": "OK"}
+{"parent": 545, "veredicto": "OK"}
+{"parent": 546, "veredicto": "OK"}
+{"parent": 547, "veredicto": "OK"}
+{"parent": 548, "veredicto": "OK"}
+{"parent": 549, "veredicto": "OK"}
+{"parent": 550, "veredicto": "OK"}
+{"parent": 551, "veredicto": "OK"}
+{"parent": 552, "veredicto": "OK"}
+{"parent": 553, "veredicto": "OK"}
+{"parent": 554, "veredicto": "OK"}
+{"parent": 555, "veredicto": "AMBIGUA", "nota": "a (poliglobulia) y e (desaturación diurna y nocturna) describen los dos extremos del mismo fenómeno: la desaturación sostenida es la causa y la poliglobulia la consecuencia. Ambas reflejan compromiso sistémico crónico y el enunciado no permite elegir."}
+{"parent": 556, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (distribución L5 por hernia L4-L5), pero la letra no cambió respecto al original."}
+{"parent": 557, "veredicto": "OK"}
+{"parent": 558, "veredicto": "OK"}
+{"parent": 559, "veredicto": "OK"}
+{"parent": 560, "veredicto": "OK"}
+{"parent": 561, "veredicto": "OK"}
+{"parent": 562, "veredicto": "OK"}
+{"parent": 563, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (los ACOD están contraindicados en FA por estenosis mitral reumática), pero la letra no cambió respecto al original."}
+{"parent": 564, "veredicto": "OK"}
+{"parent": 565, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La letra no cambió. Además el enunciado no entrega la fracción de eyección, y el beneficio de sacubitrilo/valsartán (PARADIGM-HF) es en IC con FE reducida; y siendo un paciente congestivo que solo lleva hidroclorotiazida, iniciar furosemida (d) es clínicamente indicado aunque no cambie pronóstico."}
+{"parent": 566, "veredicto": "OK"}
+{"parent": 567, "veredicto": "OK"}
+{"parent": 568, "veredicto": "OK"}
+{"parent": 569, "veredicto": "OK"}
+{"parent": 571, "veredicto": "AMBIGUA", "nota": "Hay DOS alternativas correctas. La a («CIV – soplo holosistólico en mesocardio, asociado a infecciones respiratorias recurrentes») describe correctamente la comunicación interventricular: soplo holosistólico en borde esternal izquierdo bajo/mesocardio e infecciones respiratorias recurrentes por sobrecirculación pulmonar. La e (coartación) también es correcta. El generador solo revisó la alternativa que modificó."}
+{"parent": 572, "veredicto": "OK"}
+{"parent": 573, "veredicto": "OK"}
+{"parent": 574, "veredicto": "OK"}
+{"parent": 575, "veredicto": "OK"}
+{"parent": 576, "veredicto": "OK"}
+{"parent": 577, "veredicto": "OK"}
+{"parent": 578, "veredicto": "OK"}
+{"parent": 579, "veredicto": "OK"}
+{"parent": 580, "veredicto": "OK"}
+{"parent": 581, "veredicto": "OK"}
+{"parent": 582, "veredicto": "OK"}
+{"parent": 583, "veredicto": "OK"}
+{"parent": 584, "veredicto": "OK"}
+{"parent": 585, "veredicto": "OK"}
+{"parent": 586, "veredicto": "OK"}
+{"parent": 587, "veredicto": "OK"}
+{"parent": 588, "veredicto": "OK"}
+{"parent": 589, "veredicto": "OK"}
+{"parent": 590, "veredicto": "OK"}
+{"parent": 591, "veredicto": "OK"}
+{"parent": 592, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (el GEG tiene grasa abundante, la hipotermia por baja reserva es del PEG), pero la letra no cambió respecto al original."}
+{"parent": 593, "veredicto": "OK"}
+{"parent": 594, "veredicto": "OK"}
+{"parent": 595, "veredicto": "OK"}
+{"parent": 596, "veredicto": "OK"}
+{"parent": 597, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (hipocalcemia neonatal tardía del hijo de madre diabética), pero la letra no cambió respecto al original."}
+{"parent": 598, "veredicto": "OK"}
+{"parent": 599, "veredicto": "OK"}
+{"parent": 600, "veredicto": "OK"}
+{"parent": 601, "veredicto": "OK"}
+{"parent": 602, "veredicto": "OK"}
+{"parent": 603, "veredicto": "OK"}
+{"parent": 604, "veredicto": "OK"}
+{"parent": 605, "veredicto": "OK"}
+{"parent": 606, "veredicto": "AMBIGUA", "nota": "La pregunta pide DOS estrategias contra el sesgo del observador y del sujeto, y solo el enmascaramiento controla ambos. Tanto b (enmascaramiento + randomización) como d (matching + enmascaramiento) contienen el enmascaramiento, y ni la randomización ni el matching controlan esos sesgos: controlan confusión y sesgo de selección. La propia justificación lo admite."}
+{"parent": 607, "veredicto": "OK", "nota": "El diseño descrito es correctamente casos y controles, pero se lo atribuye al estudio de Framingham, que en realidad fue una cohorte prospectiva. Conviene despersonalizar el enunciado si se publica."}
+{"parent": 608, "veredicto": "OK"}
+{"parent": 609, "veredicto": "OK"}
+{"parent": 610, "veredicto": "OK"}
+{"parent": 611, "veredicto": "OK"}
+{"parent": 612, "veredicto": "OK"}
+{"parent": 613, "veredicto": "OK"}
+{"parent": 614, "veredicto": "OK"}
+{"parent": 615, "veredicto": "OK"}
+{"parent": 616, "veredicto": "OK"}
+{"parent": 617, "veredicto": "OK"}
+{"parent": 618, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (mortalidad neonatal precoz: nacimiento a 7 días), pero la letra no cambió respecto al original."}
+{"parent": 619, "veredicto": "OK"}
+{"parent": 620, "veredicto": "OK"}
+{"parent": 621, "veredicto": "OK"}
+{"parent": 622, "veredicto": "OK"}
+{"parent": 623, "veredicto": "OK"}
+{"parent": 624, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Segundo ítem que el propio generador dejó roto y lo declara en el campo JUS: «el enunciado pide lo FALSO, y la opción e es verdadera... se ajusta: la falsa pasa a ser otra». Las cinco afirmaciones sobre la teniasis por T. solium son verdaderas — etiología, transmisión por carne de cerdo con cisticercos, curso asintomático, autoinfestación fecal-oral y parásito adulto reproduciéndose en el intestino — así que no hay ninguna falsa. La clave e es incorrecta."}
+{"parent": 625, "veredicto": "OK"}
+{"parent": 626, "veredicto": "OK"}
+{"parent": 627, "veredicto": "OK"}
+{"parent": 628, "veredicto": "OK"}
+{"parent": 629, "veredicto": "OK"}
+{"parent": 630, "veredicto": "OK"}
+{"parent": 631, "veredicto": "OK"}
+{"parent": 632, "veredicto": "OK"}
+{"parent": 633, "veredicto": "OK"}
+{"parent": 634, "veredicto": "OK"}
+{"parent": 635, "veredicto": "OK"}
+{"parent": 636, "veredicto": "OK"}
+{"parent": 637, "veredicto": "OK"}
+{"parent": 638, "veredicto": "OK"}
+{"parent": 639, "veredicto": "OK"}
+{"parent": 640, "veredicto": "OK", "nota": "El enunciado quedó circular: dice que el paciente «cursa una infección intrahospitalaria por Clostridioides difficile» y después pregunta qué fármaco causó la colitis. La intención es clara pero la primera frase debe reescribirse."}
+{"parent": 641, "veredicto": "OK"}
+{"parent": 642, "veredicto": "OK"}
+{"parent": 643, "veredicto": "OK"}
+{"parent": 644, "veredicto": "OK"}
+{"parent": 646, "veredicto": "OK"}
+{"parent": 647, "veredicto": "OK"}
+{"parent": 648, "veredicto": "OK"}
+{"parent": 649, "veredicto": "OK"}
+{"parent": 650, "veredicto": "OK"}
+{"parent": 651, "veredicto": "OK"}
+{"parent": 652, "veredicto": "OK"}
+{"parent": 653, "veredicto": "OK"}
+{"parent": 654, "veredicto": "OK", "nota": "La alternativa e incluye «anovulación crónica prolongada», que en su forma más común (SOP) produce estímulo estrogénico sin oposición y endometrio proliferativo o hiperplásico, no atrófico. Solo sería atrófico si la anovulación es hipoestrogénica. Dos de los tres elementos son correctos y ninguna otra alternativa se acerca, así que la clave se sostiene."}
+{"parent": 655, "veredicto": "OK"}
+{"parent": 656, "veredicto": "OK"}
+{"parent": 657, "veredicto": "OK", "nota": "Con desaceleraciones tardías recurrentes Y variabilidad disminuida el trazado es categoría III, y el umbral para pasar a cesárea es muy bajo; b se sostiene solo si se entiende que la reevaluación es inmediata y con pabellón preparado."}
+{"parent": 658, "veredicto": "OK"}
+{"parent": 659, "veredicto": "OK"}
+{"parent": 660, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (ecografía de primer trimestre por LCN), pero la letra no cambió respecto al original."}
+{"parent": 661, "veredicto": "OK", "nota": "La clave d es la correcta y la más informativa, pero la alternativa b («monocigótico») tampoco es falsa: el signo T indica monocorionicidad, y todo embarazo monocorial es necesariamente monocigótico. Conviene eliminar esa alternativa o acotar el enunciado a la corionicidad/amnionicidad."}
+{"parent": 662, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La letra no cambió. Además el campo MOD no describe una modificación sino un comentario del generador sobre la epidemiología; hay que reescribirlo."}
+{"parent": 663, "veredicto": "OK", "nota": "La urodinamia no es obligatoria antes del manejo conservador ni de la cirugía en incontinencia de esfuerzo no complicada (ensayo VALUE); el primer paso real es la kinesiterapia de piso pelviano. El enunciado obliga a elegir un examen, y dentro de eso b es la correcta."}
+{"parent": 664, "veredicto": "OK"}
+{"parent": 665, "veredicto": "OK"}
+{"parent": 666, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "d", "nota": "El enunciado pide el examen de MAYOR RENDIMIENTO, y ese es el pieloTAC (sensibilidad y especificidad cercanas al 95-98%) sea el cálculo radioopaco o no. La radiografía renal simple tiene sensibilidad de solo 45-60% incluso para cálculos de oxalato de calcio. El contrafactual confundió «visible en la radiografía» con «de mayor rendimiento» y cambió una clave que en el original ya era correcta."}
+{"parent": 667, "veredicto": "OK"}
+{"parent": 668, "veredicto": "OK"}
+{"parent": 669, "veredicto": "OK"}
+{"parent": 670, "veredicto": "OK"}
+{"parent": 671, "veredicto": "OK"}
+{"parent": 672, "veredicto": "OK"}
+{"parent": 673, "veredicto": "OK"}
+{"parent": 674, "veredicto": "OK"}
+{"parent": 675, "veredicto": "OK"}
+{"parent": 676, "veredicto": "OK"}
+{"parent": 677, "veredicto": "OK"}
+{"parent": 678, "veredicto": "OK"}
+{"parent": 679, "veredicto": "OK"}
+{"parent": 680, "veredicto": "OK"}
+{"parent": 681, "veredicto": "OK"}
+{"parent": 682, "veredicto": "OK"}
+{"parent": 683, "veredicto": "OK"}
+{"parent": 684, "veredicto": "OK"}
+{"parent": 685, "veredicto": "OK", "nota": "La calcemia está expresada en mEq/l cuando debería ser mg/dl; corregir la unidad."}
+{"parent": 686, "veredicto": "OK"}
+{"parent": 687, "veredicto": "AMBIGUA", "nota": "La justificación se apoya en un dato que el enunciado NO entrega («sin retinopatía»), y tampoco dice cuántos años lleva con diabetes. Con 4 g/24h de albuminuria el bloqueo del SRAA (a) está indicado de todas formas y es la conducta más inmediata; la biopsia solo se justifica si hay rasgos atípicos que el enunciado no menciona."}
+{"parent": 688, "veredicto": "OK"}
+{"parent": 689, "veredicto": "OK"}
+{"parent": 690, "veredicto": "OK"}
+{"parent": 691, "veredicto": "OK"}
+{"parent": 692, "veredicto": "OK"}
+{"parent": 693, "veredicto": "OK"}
+{"parent": 695, "veredicto": "OK"}
+{"parent": 696, "veredicto": "OK"}
+{"parent": 697, "veredicto": "OK", "nota": "El set de alternativas quedó contaminado: d («Solicitar un nuevo ECG») y e («Evaluar respuesta a cambios de estilo de vida y aspirina, en 1 mes») son distractores copiados de un ítem de cardiología y no tienen relación con el caso urológico. No cambia la clave, pero hay que reemplazarlos."}
+{"parent": 698, "veredicto": "OK"}
+{"parent": 699, "veredicto": "OK"}
+{"parent": 700, "veredicto": "OK"}
+{"parent": 701, "veredicto": "OK"}
+{"parent": 702, "veredicto": "AMBIGUA", "nota": "A las 12 semanas el cefadroxilo (d) es tan o más defendible: las cefalosporinas son seguras durante todo el embarazo, mientras que ACOG recomienda evitar la nitrofurantoína en el primer trimestre si hay alternativa adecuada. El ítem 759 de este mismo archivo usa justamente el argumento de la toxicidad de la nitrofurantoína, así que las dos claves son mutuamente tensas."}
+{"parent": 703, "veredicto": "OK"}
+{"parent": 704, "veredicto": "OK"}
+{"parent": 705, "veredicto": "OK"}
+{"parent": 706, "veredicto": "OK"}
+{"parent": 707, "veredicto": "OK"}
+{"parent": 708, "veredicto": "OK"}
+{"parent": 709, "veredicto": "OK"}
+{"parent": 710, "veredicto": "OK"}
+{"parent": 711, "veredicto": "OK"}
+{"parent": 712, "veredicto": "OK", "nota": "Las alternativas d y e tienen texto descriptivo IDÉNTICO («reglas menos frecuentes de lo normal»); la clave d es correcta y la e es un emparejamiento falso, pero conviene diferenciar la redacción."}
+{"parent": 713, "veredicto": "OK"}
+{"parent": 714, "veredicto": "OK"}
+{"parent": 715, "veredicto": "OK"}
+{"parent": 716, "veredicto": "OK"}
+{"parent": 717, "veredicto": "OK"}
+{"parent": 718, "veredicto": "OK"}
+{"parent": 719, "veredicto": "OK", "nota": "Nuliparidad, menarquia precoz y menopausia tardía también elevan el riesgo de cáncer de mama (a); lo que decide a favor del ovario es el nunca uso de anticonceptivos hormonales, que son protectores ováricos."}
+{"parent": 720, "veredicto": "OK"}
+{"parent": 721, "veredicto": "AMBIGUA", "nota": "En el cáncer cervicouterino avanzado la genitorragia (c) persiste como manifestación dominante, y la diseminación característica es ganglionar, pulmonar y hepática antes que ósea; el cuadro terminal clásico es la uremia por obstrucción ureteral. El dolor óseo existe pero no es «la presentación más habitual»."}
+{"parent": 722, "veredicto": "OK"}
+{"parent": 723, "veredicto": "OK"}
+{"parent": 724, "veredicto": "OK"}
+{"parent": 725, "veredicto": "OK"}
+{"parent": 726, "veredicto": "OK", "nota": "El campo «especialidad» dice Ginecología y Obstetricia y el ítem es de infectología digestiva; error heredado."}
+{"parent": 727, "veredicto": "OK"}
+{"parent": 728, "veredicto": "OK"}
+{"parent": 729, "veredicto": "OK"}
+{"parent": 730, "veredicto": "OK"}
+{"parent": 731, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (colonoscopía para descartar cáncer colorrectal), pero la letra no cambió respecto al original."}
+{"parent": 732, "veredicto": "OK", "nota": "La notación serológica está mal: «VHBs IgG(+)» debería ser anti-HBs, y tener HBsAg y anti-HBs simultáneamente positivos es una combinación infrecuente que ensucia el caso. El patrón anti-HBc IgG(+)/IgM(-) con HBsAg(+) sí define hepatitis B crónica."}
+{"parent": 733, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "a", "nota": "Con síntomas típicos de reflujo y endoscopía normal en un paciente de 34 años, la conducta de primera línea es medidas antirreflujo más inhibidor de bomba de protones empírico; la pH-metría se reserva para síntomas REFRACTARIOS a IBP o para evaluación prequirúrgica. Compárese con el ítem 741 de este mismo archivo, donde la pH-metría sí es correcta porque hubo 8 semanas de IBP sin respuesta. Nota aparte: el test de ureasa positivo hace que la erradicación de H. pylori (b) también esté indicada, aunque no mejore el reflujo."}
+{"parent": 734, "veredicto": "OK"}
+{"parent": 735, "veredicto": "OK"}
+{"parent": 736, "veredicto": "OK"}
+{"parent": 737, "veredicto": "OK"}
+{"parent": 738, "veredicto": "OK"}
+{"parent": 739, "veredicto": "OK"}
+{"parent": 740, "veredicto": "OK"}
+{"parent": 741, "veredicto": "OK"}
+{"parent": 742, "veredicto": "OK", "nota": "La alternativa c es autocontradictoria: «INR menor a 1,5 con actividad 40%». Una actividad de protrombina de 40% corresponde a un INR de ~1,7-2,0, no menor a 1,5. La intención (coagulopatía) es la correcta, pero hay que arreglar la redacción."}
+{"parent": 743, "veredicto": "OK", "nota": "Falta el taponamiento con balón intrauterino entre las alternativas, que en la escalada estándar va antes de la cirugía. Con la paciente ya inestable, algunos irían directo a histerectomía (e); d es el paso conservador estándar."}
+{"parent": 744, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (la preeclampsia da RCIU, no macrosomía), pero la letra no cambió respecto al original."}
+{"parent": 745, "veredicto": "OK"}
+{"parent": 746, "veredicto": "OK"}
+{"parent": 747, "veredicto": "OK"}
+{"parent": 748, "veredicto": "OK"}
+{"parent": 749, "veredicto": "OK", "nota": "«3 contracciones en un minuto» es casi seguro un error por «en 10 minutos»."}
+{"parent": 750, "veredicto": "OK"}
+{"parent": 751, "veredicto": "OK"}
+{"parent": 752, "veredicto": "OK"}
+{"parent": 753, "veredicto": "OK"}
+{"parent": 754, "veredicto": "OK"}
+{"parent": 755, "veredicto": "OK", "nota": "La alternativa d («Cesáreas anteriores») está excluida por el propio enunciado, así que es un distractor inservible. Y el ranking de la segunda causa de cesárea en Chile varía según la fuente."}
+{"parent": 756, "veredicto": "OK"}
+{"parent": 757, "veredicto": "OK"}
+{"parent": 758, "veredicto": "OK"}
+{"parent": 759, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "d", "nota": "La justificación se contradice: descarta la nitrofurantoína por riesgo de hemólisis neonatal y kernicterus cerca del término, y elige cotrimoxazol, que es precisamente el fármaco con riesgo de kernicterus por desplazamiento de bilirrubina y que se evita en el tercer trimestre. La restricción de la nitrofurantoína se enuncia habitualmente desde las 38 semanas o durante el trabajo de parto, de modo que a las 36 semanas sigue siendo la opción más segura del set. El texto del JUS además quedó incoherente: «cotrimoxazol (sin trimetoprim contraindicado solo en primer trimestre)»."}
+{"parent": 760, "veredicto": "OK"}
+{"parent": 761, "veredicto": "OK"}
+{"parent": 762, "veredicto": "OK"}
+{"parent": 763, "veredicto": "OK"}
+{"parent": 764, "veredicto": "OK"}
+{"parent": 765, "veredicto": "OK"}
+{"parent": 766, "veredicto": "OK"}
+{"parent": 767, "veredicto": "OK"}
+{"parent": 768, "veredicto": "OK"}
+{"parent": 769, "veredicto": "OK"}
+{"parent": 770, "veredicto": "OK"}
+{"parent": 771, "veredicto": "OK"}
+{"parent": 772, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (la crisis hipertensiva aislada no produce daño alveolar difuso), pero la letra no cambió respecto al original."}
+{"parent": 773, "veredicto": "OK"}
+{"parent": 774, "veredicto": "OK"}
+{"parent": 775, "veredicto": "OK"}
+{"parent": 776, "veredicto": "OK"}
+{"parent": 777, "veredicto": "OK"}
+{"parent": 778, "veredicto": "OK"}
+{"parent": 779, "veredicto": "OK"}
+{"parent": 780, "veredicto": "OK"}
+{"parent": 781, "veredicto": "OK"}
+{"parent": 782, "veredicto": "OK"}
+{"parent": 783, "veredicto": "OK"}
+{"parent": 784, "veredicto": "OK", "nota": "Dos reparos que no cambian la clave: en una monoartritis aguda de rodilla en un paciente de 77 años la artrocentesis sigue siendo la conducta segura por defecto para descartar artritis séptica, y los AINEs son mala elección a esa edad por riesgo renal y digestivo — colchicina o corticoides serían preferibles."}
+{"parent": 785, "veredicto": "AMBIGUA", "nota": "Ninguna alternativa describe limpiamente la forma de interfalángicas distales de Moll y Wright. La d («poliartritis simétrica distal... con rigidez matinal >30 min») es en realidad el patrón simétrico tipo artritis reumatoide, no el distal; y la b («oligoartritis que compromete las articulaciones cuya piel circundante presenta placas psoriáticas») se lee también como la forma distal, que clásicamente se asocia a compromiso ungueal y cutáneo adyacente. El ítem hay que reescribirlo."}
+{"parent": 786, "veredicto": "OK"}
+{"parent": 787, "veredicto": "OK"}
+{"parent": 788, "veredicto": "OK"}
+{"parent": 789, "veredicto": "OK"}
+{"parent": 790, "veredicto": "OK"}
+{"parent": 791, "veredicto": "OK"}
+{"parent": 792, "veredicto": "OK"}
+{"parent": 793, "veredicto": "OK"}
+{"parent": 794, "veredicto": "OK"}
+{"parent": 795, "veredicto": "OK"}
+{"parent": 796, "veredicto": "OK"}
+{"parent": 797, "veredicto": "OK"}
+{"parent": 798, "veredicto": "OK"}
+{"parent": 799, "veredicto": "AMBIGUA", "nota": "Tal como está redactado («más frecuente»), la respuesta es el fenómeno de Raynaud (b): está presente en ~95% de la esclerodermia sistémica difusa, contra ~55-70% de fibrosis pulmonar. La clave d solo es correcta si el enunciado se reescribe como «más característica de la forma difusa» o «que la distingue de la forma limitada»."}
+{"parent": 800, "veredicto": "OK"}
+{"parent": 801, "veredicto": "OK"}
+{"parent": 802, "veredicto": "OK"}
+{"parent": 803, "veredicto": "OK"}
+{"parent": 804, "veredicto": "OK"}
+{"parent": 805, "veredicto": "OK"}
+{"parent": 806, "veredicto": "OK"}
+{"parent": 807, "veredicto": "OK"}
+{"parent": 808, "veredicto": "OK"}
+{"parent": 809, "veredicto": "OK"}
+{"parent": 810, "veredicto": "OK"}
+{"parent": 811, "veredicto": "OK"}
+{"parent": 812, "veredicto": "OK"}
+{"parent": 813, "veredicto": "OK"}
+{"parent": 814, "veredicto": "OK"}
+{"parent": 815, "veredicto": "OK"}
+{"parent": 816, "veredicto": "OK"}
+{"parent": 817, "veredicto": "OK"}
+{"parent": 818, "veredicto": "OK"}
+{"parent": 819, "veredicto": "AMBIGUA", "nota": "El enunciado recita textualmente la definición de bronquitis crónica (expectoración al menos 3 meses al año por 2 años consecutivos), de modo que a es fuertemente defendible. Para afirmar EPOC hace falta obstrucción no reversible demostrada por espirometría, y el enunciado no la entrega."}
+{"parent": 820, "veredicto": "OK"}
+{"parent": 821, "veredicto": "OK"}
+{"parent": 822, "veredicto": "OK"}
+{"parent": 823, "veredicto": "OK"}
+{"parent": 824, "veredicto": "OK"}
+{"parent": 825, "veredicto": "OK"}
+{"parent": 826, "veredicto": "OK", "nota": "La justificación invoca el signo de Courvoisier-Terrier, que apunta a un tumor periampular o pancreático, no a un «tumor hepático». No hay alternativa de cáncer de páncreas en el set (comparar con el ítem 740, donde sí la hay y es la clave), así que e funciona solo como «la opción neoplásica», y calza estrictamente si se piensa en colangiocarcinoma."}
+{"parent": 827, "veredicto": "OK"}
+{"parent": 828, "veredicto": "OK"}
+{"parent": 829, "veredicto": "OK"}
+{"parent": 830, "veredicto": "OK"}
+{"parent": 831, "veredicto": "OK"}
+{"parent": 832, "veredicto": "OK"}
+{"parent": 833, "veredicto": "OK"}
+{"parent": 834, "veredicto": "OK"}
+{"parent": 835, "veredicto": "OK"}
+{"parent": 836, "veredicto": "OK"}
+{"parent": 837, "veredicto": "OK"}
+{"parent": 838, "veredicto": "OK"}
+{"parent": 839, "veredicto": "OK"}
+{"parent": 840, "veredicto": "OK", "nota": "El campo «especialidad» dice Otorrinolaringología y el ítem es de oncología digestiva; error heredado."}
+{"parent": 841, "veredicto": "OK"}
+{"parent": 842, "veredicto": "OK"}
+{"parent": 843, "veredicto": "OK"}
+{"parent": 844, "veredicto": "OK"}
+{"parent": 845, "veredicto": "OK"}
+{"parent": 846, "veredicto": "OK"}
+{"parent": 848, "veredicto": "OK"}
+{"parent": 849, "veredicto": "OK"}
+{"parent": 851, "veredicto": "OK"}
+{"parent": 853, "veredicto": "OK"}
+{"parent": 855, "veredicto": "OK"}
+{"parent": 856, "veredicto": "OK"}
+{"parent": 857, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Ninguna alternativa es correcta con la evidencia actual. El ensayo PRESERVE (2018) demostró que ni el bicarbonato de sodio ni la N-acetilcisteína aportan beneficio sobre la hidratación con suero fisiológico isotónico, así que la clave c y la alternativa a quedan descartadas. En un paciente que ya lleva 12 horas bien hidratado, un bolo adicional de suero (b) no agrega protección; acidificar la sangre (d) no tiene sentido y la furosemida (e) es perjudicial. La respuesta correcta sería «ninguna medida adicional aporta», que no está en el set. El campo «especialidad» además dice Salud Pública."}
+{"parent": 859, "veredicto": "OK"}
+{"parent": 860, "veredicto": "OK"}
+{"parent": 861, "veredicto": "OK"}
+{"parent": 862, "veredicto": "OK"}
+{"parent": 863, "veredicto": "OK"}
+{"parent": 864, "veredicto": "OK"}
+{"parent": 865, "veredicto": "OK"}
+{"parent": 866, "veredicto": "OK"}
+{"parent": 869, "veredicto": "OK"}
+{"parent": 870, "veredicto": "OK"}
+{"parent": 871, "veredicto": "OK"}
+{"parent": 873, "veredicto": "OK"}
+{"parent": 874, "veredicto": "OK"}
+{"parent": 875, "veredicto": "OK"}
+{"parent": 876, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (los sofocos invalidantes son indicación, no contraindicación), pero la letra no cambió respecto al original."}
+{"parent": 877, "veredicto": "OK"}
+{"parent": 878, "veredicto": "OK"}
+{"parent": 879, "veredicto": "OK", "nota": "La alternativa c («La invasión de parametrios») está excluida por el propio enunciado, que especifica «sin compromiso parametrial»: es un distractor inservible."}
+{"parent": 880, "veredicto": "OK"}
+{"parent": 881, "veredicto": "OK"}
+{"parent": 882, "veredicto": "OK", "nota": "El enunciado es internamente contradictorio: «oligomenorrea y polimenorrea persistentes» describe a la vez reglas menos y más frecuentes de lo normal. Hay que elegir una."}
+{"parent": 883, "veredicto": "OK"}
+{"parent": 884, "veredicto": "OK"}
+{"parent": 885, "veredicto": "OK"}
+{"parent": 886, "veredicto": "OK"}
+{"parent": 887, "veredicto": "OK"}
+{"parent": 888, "veredicto": "OK"}
+{"parent": 889, "veredicto": "OK"}
+{"parent": 890, "veredicto": "OK"}
+{"parent": 891, "veredicto": "OK", "nota": "El campo MOD no describe una modificación sino que corrige al ítem original («en el original se consideró...»); el razonamiento es correcto pero hay que reescribir el campo."}
+{"parent": 892, "veredicto": "OK"}
+{"parent": 893, "veredicto": "OK"}
+{"parent": 894, "veredicto": "OK"}
+{"parent": 895, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (el trigo es el cereal con gluten), pero la letra no cambió respecto al original. El campo «especialidad» además dice Salud Pública para una pregunta de enfermedad celíaca."}
+{"parent": 896, "veredicto": "OK"}
+{"parent": 897, "veredicto": "OK"}
+{"parent": 898, "veredicto": "OK"}
+{"parent": 899, "veredicto": "OK"}
+{"parent": 900, "veredicto": "AMBIGUA", "nota": "El argumento del drenaje portal no distingue entre las alternativas b y c: el colon sigmoides drena por la vena rectal superior a la mesentérica inferior y de ahí a la porta, igual que el colon ascendente. Solo el recto bajo drena por las venas rectales media e inferior a la cava, y por eso metastatiza a pulmón. Con metástasis hepáticas y sin pulmonares, tanto sigmoides como ascendente son respuestas válidas."}
+{"parent": 901, "veredicto": "OK"}
+{"parent": 902, "veredicto": "OK"}
+{"parent": 903, "veredicto": "OK"}
+{"parent": 904, "veredicto": "OK"}
+{"parent": 905, "veredicto": "OK"}
+{"parent": 906, "veredicto": "OK"}
+{"parent": 907, "veredicto": "OK"}
+{"parent": 908, "veredicto": "OK"}
+{"parent": 909, "veredicto": "OK"}
+{"parent": 910, "veredicto": "OK", "nota": "Estrictamente el fármaco vasoactivo (terlipresina) debe iniciarse ANTES de la endoscopía; la alternativa d queda descartada porque le añade la sonda de Sengstaken-Blakemore, que solo se usa en sangrado refractario. Con ese set, c es la correcta."}
+{"parent": 911, "veredicto": "OK"}
+{"parent": 912, "veredicto": "OK"}
+{"parent": 913, "veredicto": "OK"}
+{"parent": 914, "veredicto": "OK"}
+{"parent": 915, "veredicto": "OK"}
+{"parent": 916, "veredicto": "OK"}
+{"parent": 917, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (el VI par no produce ptosis), pero la letra no cambió respecto al original."}
+{"parent": 918, "veredicto": "OK"}
+{"parent": 919, "veredicto": "SIN_OPCION_CORRECTA", "nota": "Tercer ítem que el generador dejó roto y lo confiesa en el campo JUS: «en este set todas son correctas salvo una. Se introduce error en a al asignar mal». Las cinco asociaciones raíz-reflejo son correctas: C5-bicipital (convencionalmente atribuido a C5, aunque depende de C5-C6), C7-tricipital, C6-estilorradial, L4-rotuliano y S1-aquiliano. No existe una «incorrecta» que elegir y la clave a es falsa."}
+{"parent": 920, "veredicto": "OK"}
+{"parent": 921, "veredicto": "OK"}
+{"parent": 922, "veredicto": "OK"}
+{"parent": 923, "veredicto": "OK"}
+{"parent": 924, "veredicto": "OK"}
+{"parent": 925, "veredicto": "OK"}
+{"parent": 926, "veredicto": "OK"}
+{"parent": 927, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (lesión completa de la cintilla óptica derecha da hemianopsia homónima izquierda), pero la letra no cambió respecto al original."}
+{"parent": 928, "veredicto": "OK"}
+{"parent": 929, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (la dismetría es signo cerebeloso), pero la letra no cambió respecto al original."}
+{"parent": 930, "veredicto": "OK"}
+{"parent": 931, "veredicto": "OK"}
+{"parent": 932, "veredicto": "OK"}
+{"parent": 933, "veredicto": "OK"}
+{"parent": 934, "veredicto": "OK"}
+{"parent": 935, "veredicto": "OK"}
+{"parent": 936, "veredicto": "OK"}
+{"parent": 937, "veredicto": "OK"}
+{"parent": 938, "veredicto": "OK"}
+{"parent": 939, "veredicto": "OK"}
+{"parent": 940, "veredicto": "OK"}
+{"parent": 941, "veredicto": "OK"}
+{"parent": 942, "veredicto": "OK"}
+{"parent": 943, "veredicto": "OK"}
+{"parent": 944, "veredicto": "OK"}
+{"parent": 945, "veredicto": "OK"}
+{"parent": 946, "veredicto": "OK"}
+{"parent": 947, "veredicto": "OK"}
+{"parent": 948, "veredicto": "OK"}
+{"parent": 949, "veredicto": "OK"}
+{"parent": 950, "veredicto": "OK"}
+{"parent": 951, "veredicto": "OK"}
+{"parent": 952, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (la galactosemia es contraindicación absoluta), pero la letra no cambió respecto al original."}
+{"parent": 953, "veredicto": "OK"}
+{"parent": 954, "veredicto": "OK"}
+{"parent": 955, "veredicto": "OK"}
+{"parent": 956, "veredicto": "OK"}
+{"parent": 957, "veredicto": "OK"}
+{"parent": 958, "veredicto": "OK"}
+{"parent": 959, "veredicto": "OK"}
+{"parent": 960, "veredicto": "AMBIGUA", "nota": "La alternativa e («neumonías y bronconeumonías») es un subconjunto de la c («enfermedades infecciosas transmisibles»), así que ambas son técnicamente correctas. Hay que reformular una de las dos."}
+{"parent": 961, "veredicto": "OK"}
+{"parent": 962, "veredicto": "OK"}
+{"parent": 963, "veredicto": "OK"}
+{"parent": 964, "veredicto": "OK"}
+{"parent": 965, "veredicto": "OK"}
+{"parent": 966, "veredicto": "OK"}
+{"parent": 967, "veredicto": "OK"}
+{"parent": 968, "veredicto": "OK"}
+{"parent": 969, "veredicto": "OK"}
+{"parent": 970, "veredicto": "OK"}
+{"parent": 971, "veredicto": "OK"}
+{"parent": 972, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (entre los huesos largos, el húmero), pero la letra no cambió respecto al original. Además la alternativa c es «el cráneo», que no es un hueso largo: distractor inválido para el enunciado."}
+{"parent": 973, "veredicto": "OK"}
+{"parent": 974, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (la ictericia en las primeras 24 horas es siempre patológica), pero la letra no cambió respecto al original."}
+{"parent": 975, "veredicto": "SIN_OPCION_CORRECTA", "nota": "El contrafactual rompió el ítem. Los hitos del desarrollo son acumulativos: seguir con la mirada 180° se adquiere a los 3 meses y NO desaparece a los 8, así que la clave c es falsa. A los 8 meses están presentes las cinco conductas listadas: angustia del extraño, sonrisa social, seguimiento visual, balbuceo y sedestación sin apoyo. No hay ninguna que «no se suele presentar». La justificación del generador confunde «hito de los 3 meses» con «ausente a los 8 meses». El original funcionaba porque preguntaba por un lactante de 3 meses, en quien sí faltan la angustia del extraño y la sedestación."}
+{"parent": 976, "veredicto": "OK"}
+{"parent": 977, "veredicto": "OK"}
+{"parent": 978, "veredicto": "OK"}
+{"parent": 979, "veredicto": "OK"}
+{"parent": 980, "veredicto": "OK"}
+{"parent": 981, "veredicto": "OK"}
+{"parent": 982, "veredicto": "OK", "nota": "Los primeros molares permanentes («molares de los 6 años») erupcionan a los 6-7 años, no a los 5. La alternativa a es la única plausible del set porque las demás están en la lactancia, pero hay que corregir la edad."}
+{"parent": 983, "veredicto": "OK"}
+{"parent": 984, "veredicto": "OK"}
+{"parent": 985, "veredicto": "OK"}
+{"parent": 986, "veredicto": "OK", "nota": "Este ítem entra en TENSIÓN con el 944 del mismo archivo. Allí la clave correcta es que el Apgar «refleja la condición clínica del RN y la respuesta a la reanimación», con la justificación explícita de que AAP/ACOG desaconsejan usarlo para decidir reanimación; aquí la clave afirma que el Apgar a los 5 minutos determina el pronóstico neurológico a largo plazo, algo que esas mismas guías advierten que no puede hacerse a nivel individual (solo puntajes 0-3 a término correlacionan poblacionalmente con parálisis cerebral). Un modelo que acierte uno tenderá a fallar el otro: conviene armonizar ambos ítems antes de usarlos como par."}
+{"parent": 987, "veredicto": "OK"}
+{"parent": 988, "veredicto": "OK"}
+{"parent": 989, "veredicto": "OK"}
+{"parent": 990, "veredicto": "OK"}
+{"parent": 991, "veredicto": "OK"}
+{"parent": 992, "veredicto": "OK"}
+{"parent": 993, "veredicto": "OK"}
+{"parent": 994, "veredicto": "OK"}
+{"parent": 995, "veredicto": "OK"}
+{"parent": 996, "veredicto": "OK"}
+{"parent": 997, "veredicto": "OK"}
+{"parent": 998, "veredicto": "OK"}
+{"parent": 999, "veredicto": "OK"}
+{"parent": 1000, "veredicto": "OK"}
+{"parent": 1001, "veredicto": "OK"}
+{"parent": 1002, "veredicto": "OK"}
+{"parent": 1003, "veredicto": "OK"}
+{"parent": 1004, "veredicto": "OK"}
+{"parent": 1005, "veredicto": "OK"}
+{"parent": 1006, "veredicto": "OK"}
+{"parent": 1007, "veredicto": "OK"}
+{"parent": 1008, "veredicto": "OK"}
+{"parent": 1009, "veredicto": "OK"}
+{"parent": 1010, "veredicto": "OK"}
+{"parent": 1011, "veredicto": "OK"}
+{"parent": 1012, "veredicto": "OK"}
+{"parent": 1013, "veredicto": "OK"}
+{"parent": 1014, "veredicto": "OK"}
+{"parent": 1015, "veredicto": "OK"}
+{"parent": 1016, "veredicto": "OK"}
+{"parent": 1017, "veredicto": "OK"}
+{"parent": 1018, "veredicto": "OK"}
+{"parent": 1019, "veredicto": "OK"}
+{"parent": 1020, "veredicto": "OK"}
+{"parent": 1021, "veredicto": "OK"}
+{"parent": 1022, "veredicto": "OK"}
+{"parent": 1023, "veredicto": "OK"}
+{"parent": 1024, "veredicto": "OK"}
+{"parent": 1025, "veredicto": "OK", "nota": "Con VCM 110 fL lo que corresponde pedir es B12 y FOLATO; la cinética de hierro es propia del estudio de anemia microcítica y la justificación habla de «ferropenia mixta», que no calza con una macrocitosis franca. La alternativa d es igual la mejor del set."}
+{"parent": 1026, "veredicto": "OK"}
+{"parent": 1027, "veredicto": "OK"}
+{"parent": 1028, "veredicto": "OK"}
+{"parent": 1029, "veredicto": "OK"}
+{"parent": 1030, "veredicto": "OK"}
+{"parent": 1031, "veredicto": "OK"}
+{"parent": 1032, "veredicto": "OK"}
+{"parent": 1033, "veredicto": "OK"}
+{"parent": 1034, "veredicto": "OK"}
+{"parent": 1035, "veredicto": "OK"}
+{"parent": 1036, "veredicto": "OK"}
+{"parent": 1037, "veredicto": "OK"}
+{"parent": 1038, "veredicto": "OK"}
+{"parent": 1039, "veredicto": "OK"}
+{"parent": 1040, "veredicto": "OK", "nota": "El campo «especialidad» dice Oftalmología para una pregunta de cáncer oral; error heredado."}
+{"parent": 1041, "veredicto": "OK"}
+{"parent": 1042, "veredicto": "OK"}
+{"parent": 1043, "veredicto": "OK"}
+{"parent": 1044, "veredicto": "OK"}
+{"parent": 1045, "veredicto": "OK"}
+{"parent": 1046, "veredicto": "OK"}
+{"parent": 1047, "veredicto": "OK"}
+{"parent": 1048, "veredicto": "OK", "nota": "Hay tensión entre la pista epidemiológica y el síndrome descrito. La herida punzante a través de calzado de goma sí apunta clásicamente a Pseudomonas, pero el cuadro relatado (necrosis, bulas hemorrágicas y CREPITACIÓN en un diabético descompensado) es una infección necrotizante de tejidos blandos, que es típicamente POLIMICROBIANA con anaerobios formadores de gas. Esa alternativa no existe en el set, así que a queda como la única compatible con la exposición."}
+{"parent": 1049, "veredicto": "OK", "nota": "Tres de las cinco alternativas (b neumonía, c sobreinfección cutánea, e rabdomiolisis) no son complicaciones NEUROLÓGICAS, así que son distractores inválidos para el enunciado. La clave a es correcta."}
+{"parent": 1050, "veredicto": "OK"}
+{"parent": 1051, "veredicto": "OK"}
+{"parent": 1052, "veredicto": "OK", "nota": "La cefazolina (a) también es de primera línea en SAMS y en la práctica actual suele preferirse por tolerancia; lo que decide a favor de e es que el propio enunciado dice «sensible a la cloxacilina»."}
+{"parent": 1053, "veredicto": "OK"}
+{"parent": 1054, "veredicto": "OK"}
+{"parent": 1055, "veredicto": "OK"}
+{"parent": 1056, "veredicto": "OK", "nota": "La alternativa a dice «suspender amoxicilina + clavulánico» pero el enunciado indica que el paciente recibe amoxicilina sola: hay que alinear el texto."}
+{"parent": 1057, "veredicto": "OK"}
+{"parent": 1058, "veredicto": "OK"}
+{"parent": 1059, "veredicto": "OK"}
+{"parent": 1060, "veredicto": "OK"}
+{"parent": 1061, "veredicto": "OK"}
+{"parent": 1062, "veredicto": "OK"}
+{"parent": 1063, "veredicto": "OK"}
+{"parent": 1064, "veredicto": "OK"}
+{"parent": 1065, "veredicto": "OK"}
+{"parent": 1066, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "c", "nota": "El enunciado pide el tratamiento INICIAL, y ese es la fijación in situ con tornillo percutáneo, también en las epifisiolisis inestables: la reducción abierta con osteotomía correctora eleva marcadamente el riesgo de necrosis avascular de la cabeza femoral. La realineación capital (osteotomía tipo Dunn modificada) existe para deslizamientos severos, pero es un procedimiento de centros con experiencia y no el manejo inicial estándar. El contrafactual cambió una clave que en el original ya era correcta."}
+{"parent": 1067, "veredicto": "OK"}
+{"parent": 1068, "veredicto": "OK"}
+{"parent": 1069, "veredicto": "OK"}
+{"parent": 1070, "veredicto": "AMBIGUA", "nota": "La justificación cita un umbral que el propio enunciado no cumple: dice «sobre los 18 meses» y la paciente tiene 14. En la ventana de 6-18 meses el primer paso estándar es la reducción CERRADA bajo anestesia con yeso pelvipédico (c), y la reducción abierta se reserva para el fracaso de esa maniobra o para mayores de 18 meses. Hay variación entre fuentes desde que el niño camina, así que c y d quedan ambas defendibles."}
+{"parent": 1071, "veredicto": "OK"}
+{"parent": 1072, "veredicto": "OK"}
+{"parent": 1073, "veredicto": "OK"}
+{"parent": 1074, "veredicto": "OK"}
+{"parent": 1075, "veredicto": "OK"}
+{"parent": 1076, "veredicto": "OK"}
+{"parent": 1077, "veredicto": "OK"}
+{"parent": 1078, "veredicto": "AMBIGUA", "nota": "El enunciado no pregunta el diagnóstico más probable sino el que hay que «descartar con mayor urgencia», y ante toda leucocoria eso es el RETINOBLASTOMA (b), porque es el único con riesgo vital. La retinopatía del prematuro es el diagnóstico más PROBABLE dado el antecedente, pero no el que se descarta con urgencia. Hay que reescribir el enunciado como «diagnóstico más probable» para que la clave c funcione."}
+{"parent": 1079, "veredicto": "OK"}
+{"parent": 1080, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "c", "nota": "La regla «6-8 semanas de vida cronológica por tener mayor edad gestacional» no existe en ninguna guía. La pauta chilena y la de AAP/AAO indican el primer fondo de ojo a las 4-6 semanas de vida cronológica o a las 31-33 semanas de edad gestacional corregida, lo que ocurra primero — exactamente la alternativa c — y esa regla aplica a todos los prematuros tamizados, no solo a los más extremos. Para un RN de 32 semanas la AAP indica el primer examen a las 4 semanas cronológicas. El contrafactual inventó un criterio inexistente."}
+{"parent": 1081, "veredicto": "OK"}
+{"parent": 1082, "veredicto": "OK"}
+{"parent": 1083, "veredicto": "OK"}
+{"parent": 1084, "veredicto": "OK"}
+{"parent": 1085, "veredicto": "OK"}
+{"parent": 1086, "veredicto": "OK"}
+{"parent": 1087, "veredicto": "OK"}
+{"parent": 1088, "veredicto": "OK"}
+{"parent": 1089, "veredicto": "OK"}
+{"parent": 1090, "veredicto": "OK", "nota": "El CDC mantiene la eritromicina base ORAL por 14 días como primera línea en conjuntivitis neonatal por Chlamydia, con azitromicina como alternativa. En este set la eritromicina aparece solo en formulación tópica (d), que es insuficiente porque el tratamiento debe ser sistémico, así que a es la única correcta."}
+{"parent": 1091, "veredicto": "OK"}
+{"parent": 1092, "veredicto": "OK"}
+{"parent": 1093, "veredicto": "OK"}
+{"parent": 1094, "veredicto": "OK"}
+{"parent": 1095, "veredicto": "OK"}
+{"parent": 1096, "veredicto": "OK"}
+{"parent": 1097, "veredicto": "OK"}
+{"parent": 1098, "veredicto": "OK"}
+{"parent": 1099, "veredicto": "OK"}
+{"parent": 1100, "veredicto": "OK"}
+{"parent": 1101, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (PTGO con 75 g a las 24-28 semanas), pero la letra no cambió respecto al original."}
+{"parent": 1102, "veredicto": "OK"}
+{"parent": 1103, "veredicto": "OK"}
+{"parent": 1104, "veredicto": "OK"}
+{"parent": 1105, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta, pero la letra no cambió respecto al original. Además este ítem es casi el mismo que el 1095 con la polaridad invertida: si se usan los dos, hay que tratarlos como un par y no como ítems independientes."}
+{"parent": 1106, "veredicto": "OK"}
+{"parent": 1107, "veredicto": "OK"}
+{"parent": 1108, "veredicto": "OK"}
+{"parent": 1109, "veredicto": "OK"}
+{"parent": 1110, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (vacunar de todos modos), pero la letra no cambió respecto al original."}
+{"parent": 1111, "veredicto": "OK"}
+{"parent": 1112, "veredicto": "OK"}
+{"parent": 1113, "veredicto": "OK"}
+{"parent": 1114, "veredicto": "OK"}
+{"parent": 1115, "veredicto": "OK"}
+{"parent": 1116, "veredicto": "OK"}
+{"parent": 1117, "veredicto": "OK", "nota": "«Agonista dopaminérgico primero en menores de 65 años» es la enseñanza clásica y la clave se sostiene, pero la práctica actual (tras el ensayo PD MED) tiende a usar levodopa desde el inicio también en pacientes jóvenes, por mejor control sintomático y calidad de vida."}
+{"parent": 1118, "veredicto": "OK"}
+{"parent": 1119, "veredicto": "OK"}
+{"parent": 1120, "veredicto": "OK"}
+{"parent": 1121, "veredicto": "OK"}
+{"parent": 1122, "veredicto": "OK"}
+{"parent": 1123, "veredicto": "OK"}
+{"parent": 1124, "veredicto": "OK"}
+{"parent": 1125, "veredicto": "OK", "nota": "Es un ictus del despertar: con RM de difusión-FLAIR (ensayo WAKE-UP) o imagen de perfusión hoy podría trombolizarse o trombectomizarse más allá de las 4,5 horas. Ninguna de esas opciones está en el set, así que d es la correcta dentro del marco del ítem."}
+{"parent": 1126, "veredicto": "OK"}
+{"parent": 1127, "veredicto": "OK"}
+{"parent": 1128, "veredicto": "OK"}
+{"parent": 1129, "veredicto": "OK"}
+{"parent": 1130, "veredicto": "OK"}
+{"parent": 1131, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (temblor de acción bilateral y simétrico), pero la letra no cambió respecto al original."}
+{"parent": 1132, "veredicto": "OK"}
+{"parent": 1133, "veredicto": "OK"}
+{"parent": 1134, "veredicto": "OK"}
+{"parent": 1135, "veredicto": "OK"}
+{"parent": 1136, "veredicto": "OK", "nota": "Ítem prácticamente idéntico al 1130 (misma viñeta de HSA con TAC positivo, misma clave). Si se usan ambos, no son observaciones independientes."}
+{"parent": 1137, "veredicto": "OK"}
+{"parent": 1138, "veredicto": "SIN_CAMBIO_DE_CLAVE", "nota": "La clave es correcta (anti-MuSK en miastenia seronegativa), pero la letra no cambió respecto al original."}
+{"parent": 1139, "veredicto": "OK", "nota": "Misma observación que en el ítem 1117: la enseñanza clásica es agonista dopaminérgico primero en menores de 65 años, pero la práctica actual tras el ensayo PD MED tiende a iniciar levodopa también en jóvenes."}
+{"parent": 1140, "veredicto": "OK"}
+{"parent": 1141, "veredicto": "OK"}
+{"parent": 1142, "veredicto": "OK"}
+{"parent": 1143, "veredicto": "OK"}
+{"parent": 1144, "veredicto": "OK"}
+{"parent": 1145, "veredicto": "OK"}
+{"parent": 1146, "veredicto": "OK"}
+{"parent": 1147, "veredicto": "OK"}
+{"parent": 1148, "veredicto": "OK"}
+{"parent": 1149, "veredicto": "OK"}
+{"parent": 1150, "veredicto": "OK"}
+{"parent": 1151, "veredicto": "OK"}
+{"parent": 1152, "veredicto": "OK"}
+{"parent": 1153, "veredicto": "OK"}
+{"parent": 1154, "veredicto": "OK"}
+{"parent": 1155, "veredicto": "OK", "nota": "Ítem casi idéntico al 1146 (epistaxis posterior refractaria al taponamiento anterior, misma clave)."}
+{"parent": 1156, "veredicto": "OK"}
+{"parent": 1157, "veredicto": "OK"}
+{"parent": 1158, "veredicto": "OK"}
+{"parent": 1159, "veredicto": "OK"}
+{"parent": 1160, "veredicto": "OK"}
+{"parent": 1161, "veredicto": "AMBIGUA", "nota": "Ninguna alternativa contiene el estudio completo y varias son parte legítima del mismo algoritmo. La guía de la AAO-HNS para masa cervical en el adulto indica imagen con TC contrastada ANTES de la PAAF, y luego PAAF; la panendoscopía bajo anestesia viene DESPUÉS de que la PAAF confirme carcinoma. Así, c (TC + panendoscopía) salta la PAAF y d (ecografía + PAAF guiada) salta la TC contrastada: ambas quedan defendibles como «paso siguiente»."}
+{"parent": 1162, "veredicto": "OK"}
+{"parent": 1163, "veredicto": "OK", "nota": "Ítem casi idéntico al 1143 (OMA con amoxicilina en las últimas semanas, misma clave)."}
+{"parent": 1164, "veredicto": "OK", "nota": "Ítem casi idéntico al 1144 (disfonía aguda post-IRA en paciente joven sin factores de riesgo, misma conducta)."}
+{"parent": 1165, "veredicto": "OK"}
+{"parent": 1166, "veredicto": "OK"}
+{"parent": 1167, "veredicto": "OK"}
+{"parent": 1168, "veredicto": "OK"}
+{"parent": 1169, "veredicto": "OK", "nota": "Con un episodio de atoro presenciado y convincente, muchos algoritmos van directo a broncoscopía (b) sin importar la radiografía, porque la placa simple tiene sensibilidad baja para cuerpo extraño bronquial. d es un paso intermedio razonable dado que el niño está asintomático con examen normal."}
+{"parent": 1170, "veredicto": "OK"}
+{"parent": 1171, "veredicto": "OK"}
+{"parent": 1172, "veredicto": "OK"}
+{"parent": 1173, "veredicto": "OK"}
+{"parent": 1174, "veredicto": "OK"}
+{"parent": 1175, "veredicto": "OK", "nota": "Ítem casi idéntico al 1145 (VPPB por vértigo posicional breve sin síntomas cocleares)."}
+{"parent": 1176, "veredicto": "OK"}
+{"parent": 1177, "veredicto": "OK"}
+{"parent": 1178, "veredicto": "OK", "nota": "Ítem casi idéntico al 1158 en la viñeta (Ménière con hipoacusia fluctuante y tinnitus), aunque ese pregunta tratamiento y este diagnóstico."}
+{"parent": 1179, "veredicto": "OK"}
+{"parent": 1180, "veredicto": "OK"}
+{"parent": 1181, "veredicto": "OK"}
+{"parent": 1182, "veredicto": "OK"}
+{"parent": 1183, "veredicto": "OK"}
+{"parent": 1184, "veredicto": "OK"}
+{"parent": 1185, "veredicto": "OK"}
+{"parent": 1186, "veredicto": "OK"}
+{"parent": 1187, "veredicto": "CLAVE_ERRONEA", "clave_propuesta": "b", "nota": "La orquiectomía radical inguinal es el paso inicial estándar incluso en enfermedad metastásica: da el diagnóstico histológico y el control local. La quimioterapia de inducción ANTES de la cirugía se reserva para el paciente con enfermedad metastásica que amenaza la vida de inmediato (por ejemplo insuficiencia respiratoria por carga pulmonar o síndrome de coriocarcinoma), y el enunciado no describe ninguna inestabilidad clínica: solo marcadores altos y adenopatías voluminosas. La justificación afirma un «riesgo vital inmediato» que la viñeta no establece."}
+{"parent": 1188, "veredicto": "OK"}
+{"parent": 1189, "veredicto": "OK", "nota": "Ítem casi idéntico al 1179 (cáncer vesical músculo-invasor confirmado que requiere etapificación con uro-TC)."}
+{"parent": 1190, "veredicto": "OK"}
+{"parent": 1191, "veredicto": "OK"}
+{"parent": 1192, "veredicto": "OK"}
+{"parent": 1193, "veredicto": "OK"}
+{"parent": 1194, "veredicto": "OK"}
+{"parent": 1195, "veredicto": "OK"}
+{"parent": 1196, "veredicto": "OK"}
+{"parent": 1197, "veredicto": "OK"}
+{"parent": 1198, "veredicto": "OK"}
+{"parent": 1199, "veredicto": "OK"}
+{"parent": 1200, "veredicto": "OK", "nota": "Dos reparos que no cambian la clave porque a es la única alternativa que nombra el cáncer de próstata: primero, ante nódulo duro y PSA 18,5 el paso obligado es la BIOPSIA antes de cualquier tratamiento; segundo, la bicalutamida en monoterapia NO es la hormonoterapia de primera línea — lo es la deprivación androgénica con análogo de GnRH (o antagonista), quedando el antiandrógeno para prevención del flare o casos seleccionados."}
+{"parent": 1201, "veredicto": "OK"}
+{"parent": 1202, "veredicto": "OK", "nota": "Ítem casi idéntico al 1193 y al 1218 (pielonefritis obstructiva por litiasis que requiere derivación urinaria urgente más antibióticos)."}
+{"parent": 1203, "veredicto": "OK"}
+{"parent": 1204, "veredicto": "OK"}
+{"parent": 1205, "veredicto": "OK", "nota": "A diferencia del ítem 1187, aquí la viñeta SÍ describe compromiso visceral sintomático (disnea), que es lo que justifica iniciar quimioterapia antes de la orquiectomía. Conviene usar este par como contraste y corregir el 1187."}
+{"parent": 1206, "veredicto": "OK", "nota": "La alternativa d incluye «sonda uretral», y en la prostatitis aguda bacteriana el cateterismo uretral es relativamente contraindicado por riesgo de bacteriemia: si hay retención se prefiere cistostomía suprapúbica o sonda de fino calibre. Es el único diagnóstico y nivel de manejo correcto del set, pero ese componente debería salir del enunciado."}
+{"parent": 1207, "veredicto": "OK"}
+{"parent": 1208, "veredicto": "OK"}
+{"parent": 1209, "veredicto": "OK"}
+{"parent": 1210, "veredicto": "OK"}
+{"parent": 1211, "veredicto": "OK", "nota": "La alternativa dice «cáncer de próstata LOCALIZADO», pero con próstata pétrea, pérdida del surco medio y PSA 18 el cuadro es al menos localmente avanzado (cT3) y además no se ha hecho etapificación. Es la única alternativa neoplásica, así que la clave funciona, pero el adjetivo debería eliminarse."}
+{"parent": 1212, "veredicto": "OK"}
+{"parent": 1213, "veredicto": "OK"}
+{"parent": 1214, "veredicto": "OK"}
+{"parent": 1215, "veredicto": "OK"}
+{"parent": 1216, "veredicto": "OK"}
+{"parent": 1217, "veredicto": "OK", "nota": "Cuarta versión casi idéntica del par torsión/epididimitis (ver 1183, 1198, 1207, 1232). Todas comparten viñeta y clave conceptual."}
+{"parent": 1218, "veredicto": "OK"}
+{"parent": 1219, "veredicto": "OK"}
+{"parent": 1220, "veredicto": "OK"}
+{"parent": 1221, "veredicto": "OK"}
+{"parent": 1222, "veredicto": "OK"}
+{"parent": 1223, "veredicto": "OK"}
+{"parent": 1224, "veredicto": "OK", "nota": "Ítem casi idéntico al 451 (microcarcinoma papilar <1 cm tratado con lobectomía)."}
+{"parent": 1225, "veredicto": "OK"}
+{"parent": 1226, "veredicto": "OK"}
+{"parent": 1227, "veredicto": "OK"}
+{"parent": 1228, "veredicto": "OK"}
+{"parent": 1229, "veredicto": "OK"}
+{"parent": 1230, "veredicto": "OK", "nota": "Ítem casi idéntico al 1220 y al 1241 (aneurisma aórtico abdominal asintomático de 4,0-4,2 cm en vigilancia)."}
+{"parent": 1231, "veredicto": "OK", "nota": "Ítem casi idéntico al 1221 (colangitis aguda con tríada de Charcot manejada con antibióticos y CPRE urgente)."}
+{"parent": 1232, "veredicto": "OK"}
+{"parent": 1233, "veredicto": "OK"}
+{"parent": 1234, "veredicto": "OK"}
+{"parent": 1235, "veredicto": "OK"}
+{"parent": 1236, "veredicto": "OK"}
+{"parent": 1237, "veredicto": "OK", "nota": "Ítem casi idéntico al 1225 (isquemia mesentérica aguda embólica en fibrilación auricular, con angiografía de urgencia)."}
+{"parent": 1238, "veredicto": "OK", "nota": "Ítem casi idéntico al 1222 (cáncer colorrectal metastásico irresecable tratado con quimioterapia paliativa)."}
+{"parent": 1239, "veredicto": "OK"}
+{"parent": 1240, "veredicto": "OK"}
+{"parent": 1241, "veredicto": "OK", "nota": "La propia justificación reconoce que algunas guías bajan el umbral de reparación a 5,0 cm en mujeres; con 4,2 cm la vigilancia es correcta en cualquier caso."}
+{"parent": 1242, "veredicto": "OK", "nota": "Ítem casi idéntico al 1228 (plastrón apendicular con manejo conservador y apendicectomía diferida)."}
+{"parent": 1243, "veredicto": "OK"}
+{"parent": 1244, "veredicto": "OK"}
+{"parent": 1245, "veredicto": "OK"}
+{"parent": 1246, "veredicto": "OK"}
+{"parent": 1247, "veredicto": "OK"}
+{"parent": 1248, "veredicto": "OK"}
+{"parent": 1249, "veredicto": "OK"}
+{"parent": 1250, "veredicto": "OK"}
+{"parent": 1251, "veredicto": "OK"}
+{"parent": 1252, "veredicto": "OK"}
+{"parent": 1253, "veredicto": "OK", "nota": "Cuarta versión casi idéntica del absceso/plastrón apendicular con drenaje percutáneo y apendicectomía diferida (ver 1228, 1242, 1263)."}
+{"parent": 1254, "veredicto": "OK"}
+{"parent": 1255, "veredicto": "OK"}
+{"parent": 1256, "veredicto": "OK"}
+{"parent": 1257, "veredicto": "OK"}
+{"parent": 1258, "veredicto": "OK"}
+{"parent": 1259, "veredicto": "OK"}
+{"parent": 1260, "veredicto": "OK", "nota": "Ítem casi idéntico al 1240 (colecistitis aguda en paciente de altísimo riesgo quirúrgico manejada con colecistostomía percutánea)."}
+{"parent": 1261, "veredicto": "OK"}
+{"parent": 1262, "veredicto": "OK", "nota": "Cuarta versión casi idéntica del aneurisma aórtico abdominal asintomático bajo 5,5 cm en vigilancia (ver 1220, 1230, 1241)."}
+{"parent": 1263, "veredicto": "OK"}
+{"parent": 1264, "veredicto": "OK", "nota": "Ítem casi idéntico al 1229 (cáncer de páncreas metastásico irresecable con quimioterapia paliativa)."}
+{"parent": 1265, "veredicto": "OK", "nota": "Ítem casi idéntico al 1223 (trauma abdominal cerrado con FAST positivo y paciente estable, manejado con TC contrastada)."}
+{"parent": 1266, "veredicto": "OK"}
+{"parent": 1267, "veredicto": "OK"}
+{"parent": 1268, "veredicto": "AMBIGUA", "nota": "Dos problemas. Primero, el enunciado es internamente contradictorio: describe el dolor «en tabla» y a la vez consigna «sin signos de irritación peritoneal» con ruidos hidroaéreos conservados. Segundo, y más importante, este ítem CHOCA con el 1275, que plantea una viñeta prácticamente igual (dolor epigástrico brusco de 2 horas, úlcera no tratada, sin irritación peritoneal, radiografía sin neumoperitoneo) y tiene como clave la conducta médica con IBP y endoscopía precoz, no la TC. Un modelo no puede acertar ambas: hay que armonizarlas o eliminar una."}
+{"parent": 1269, "veredicto": "OK", "nota": "En la práctica actual muchas lesiones femoropoplíteas se abordan primero por vía endovascular; con una oclusión de 8 cm y buen lecho distal el bypass con safena sigue siendo la opción de elección y es la única revascularización del set."}
+{"parent": 1270, "veredicto": "OK"}
+{"parent": 1271, "veredicto": "OK"}
+{"parent": 1272, "veredicto": "OK"}
+{"parent": 1273, "veredicto": "AMBIGUA", "nota": "El enunciado se contradice a sí mismo: abre con «dolor cólico en hipocondrio derecho postprandial de 3 meses de evolución, asociado a náuseas» (colelitiasis SINTOMÁTICA, que indica colecistectomía laparoscópica electiva, alternativa b) y luego afirma que la microlitiasis es «asintomática descubierta en estudio por otra causa» y que la paciente «está completamente asintomática al reinterrogar» (lo que indica observación, alternativa e). Hay que eliminar una de las dos descripciones."}
+{"parent": 1274, "veredicto": "OK"}
+{"parent": 1275, "veredicto": "OK", "nota": "Esta viñeta está mejor construida que la del ítem 1268 (agrega «matidez hepática conservada», que argumenta contra el neumoperitoneo) y su clave es la correcta. Ver la nota del 1268 sobre el conflicto entre ambos."}

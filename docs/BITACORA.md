@@ -1,0 +1,1285 @@
+# Bitácora — construcción y validación de la suite de variantes
+
+Registro de lo que se hizo, en orden, con los números medidos y las decisiones
+tomadas. El README describe el **estado**; esto describe el **proceso** y los
+hallazgos, incluidos los que corrigen conclusiones anteriores.
+
+---
+
+## 1. Punto de partida
+
+El archivo `preguntas_eunacom_variantes.jsonl` traía 6144 registros: las 1229
+preguntas EUNACOM originales más cuatro variantes por pregunta (`shuffle`,
+`noto`, `paraphrase`, `counterfactual`). Los 1228 counterfactual venían todos con
+`needs_review: true` porque la clave nueva la generó un modelo, no una persona.
+
+Primer diagnóstico del archivo:
+
+- `noto` deja la letra correcta en el **mismo slot** que el original en 1229/1229
+  casos, así que `original` vs `noto` es un par perfectamente apareado.
+- Pero `noto` hereda el sesgo posicional de la clave original: NOTA cae en `b` o
+  `c` en el 53% de los casos y en `e` solo en el 11%. El delta apareado es
+  interpretable; el **nivel absoluto no**. Y por lo mismo no se puede comparar
+  `noto` contra `shuffle`, que está plano (~20% por letra).
+- Faltaba la condición de control que permite interpretar una caída en `noto`.
+
+---
+
+## 2. Se agregó la condición `noto_distractor`
+
+`tools/make_noto_distractor.py` genera 1229 variantes donde "Ninguna de las
+anteriores" reemplaza a una alternativa **incorrecta** y la clave no cambia.
+
+La decisión de diseño que importa: la posición de NOTA se asigna con una
+**permutación del mismo multiset de letras correctas** con la restricción
+`slot ≠ correcta`. Así la distribución marginal de la posición de NOTA queda
+**idéntica** a la de `noto` (a=207, b=313, c=337, d=237, e=135), y lo único que
+difiere entre las dos condiciones es si la respuesta verdadera sigue en la lista.
+
+Verificado: 0 casos con slot == correcta, 0 claves alteradas, NOTA aparece
+exactamente una vez, la correcta sigue presente en los 1229.
+
+---
+
+## 3. Revisión clínica de los 1228 counterfactual
+
+Se revisaron uno por uno. Primera pasada:
+
+| veredicto | n |
+|---|---|
+| OK | 1148 |
+| AMBIGUA | 34 |
+| SIN_CAMBIO_DE_CLAVE | 31 |
+| SIN_OPCION_CORRECTA | 9 |
+| CLAVE_ERRONEA | 6 |
+
+### Hallazgos
+
+**Tres ítems venían roídos y el generador lo confesaba** en el campo
+`justificacion`: el 466 (*"la nueva incorrecta debe revisarse. Reformulo: ver
+siguiente"*), el 624 (*"la opción 'e' es verdadera... se ajusta"*) y el 919
+(*"en este set todas son correctas salvo una. Se introduce error en 'a' al
+asignar mal"*). Un `grep` por esas frases los encuentra sin leer nada más; vale
+la pena correrlo sobre cualquier lote nuevo generado por un modelo.
+
+**Las 6 claves erróneas seguían el mismo patrón**: el contrafactual movió una
+clave que en el original ya era correcta, porque el cambio clínico no alteraba la
+respuesta. Corregirlas dejaba la letra igual a la del original, así que además
+hubo que reforzar el pivote. Ejemplo del 666: se reorientó del diagnóstico al
+**seguimiento**, donde la composición del cálculo sí manda — el oxalato de calcio
+es radioopaco y se sigue con radiografía simple, el de ácido úrico del original
+es radiolúcido e invisible en ella.
+
+**Duplicación fuerte** en cirugía, urología y ORL: cuatro versiones del par
+torsión/epididimitis, cuatro del aneurisma aórtico bajo 5,5 cm, cuatro del
+plastrón apendicular, tres de la pielonefritis obstructiva. No son observaciones
+independientes y van a inflar la correlación entre ítems.
+
+**Dos pares se contradicen entre sí**: el 1268/1275 (resuelto al parchar el 1268)
+y el **944/986**, que sigue en pie — uno afirma que el Apgar no sirve para
+pronóstico neurológico y el otro que sí. Un modelo no puede acertar los dos.
+
+---
+
+## 4. Los 80 arreglos
+
+- **49 parches clínicos**: reescritura del enunciado y/o del texto de
+  alternativas puntuales hasta dejar exactamente una respuesta defendible.
+- **31 permutaciones**: intercambio de dos alternativas para desplazar la clave,
+  sin tocar contenido, en los ítems cuya letra coincidía con la del original.
+
+Invariante verificado sobre los 1228: clave válida apuntando a una alternativa
+existente, `needs_review: false`, **ninguna clave coincide con la del original**,
+ningún par de alternativas con texto idéntico, ningún enunciado vacío. Y los 6145
+registros de las otras cinco condiciones quedaron byte a byte iguales.
+
+Detalle en [`revision/ARREGLOS_COUNTERFACTUAL.md`](revision/ARREGLOS_COUNTERFACTUAL.md).
+
+---
+
+## 5. Transformación a prompts
+
+`variantes_a_mcq.py` pasa el jsonl al esquema MCQ y `make_prompts.sh` encadena
+con `make_eval_prompts.py` **del harness compartido**, que replica el jinja exacto
+del entrenamiento. Se usó el renderizador del harness a propósito: duplicarlo
+sería la vía más rápida a un desajuste silencioso entre SFT y evaluación, y
+entonces la accuracy caería por formato y no por competencia.
+
+**Validación:** los 1229 prompts de `original` son **byte a byte idénticos** a los
+de `higia/shared/data/prompts/questions_mcq_qwen_v3_formatted.json` — mismo
+prompt, clave, stem y alternativas.
+
+---
+
+## 6. El bucle de generación
+
+Al probar el top25 apareció que las respuestas repiten el bloque
+`## Final Response` hasta 10 veces. Medido sobre 40 respuestas del `original`:
+solo **11/40 terminaron** y el **47%** traía el bucle.
+
+### Lo que temí y resultó falso
+
+`eval_accuracy.py` construye la elicitación como
+`prompt + generación_completa + "\n\nRespuesta: ("`, así que la logit de la letra
+se lee condicionada al bucle entero, cortado donde cayó `max_new`. Si eso
+desplazara la predicción, la accuracy dependería de `max_new` y comparar un
+modelo que cicla contra uno que termina quedaría confundido.
+
+`tools/efecto_truncado.py` lo midió recalculando 51 respuestas con la generación
+completa y truncada: **0 cambiaron de letra**, accuracy idéntica (0.8431). El
+modelo repite la *misma* conclusión, así que el bucle es redundante, no
+contradictorio. **Las accuracies ya medidas son válidas.**
+
+### Lo que sí estaba roto: el parser de texto
+
+`parse_text_letter` hacía
+`seg = gtxt.split("## Final Response", 1)[1] if ... else gtxt`, así que si la
+generación se cortó antes de declarar la respuesta final buscaba la letra en el
+razonamiento completo, y el patrón `\b([a-e])\)` enganchaba con la enumeración de
+alternativas (*"Veamos las opciones: a) ..."*):
+
+| subgrupo | n | acc(elicit) | acc(texto) | acuerdo |
+|---|---|---|---|---|
+| **con** `## Final Response` | 56 | 0.714 | 0.717 | **1.000** |
+| **sin** `## Final Response` | 15 | 0.933 | 0.286 | **0.357** |
+
+En las cortadas devolvía `a` en **11 de 15** casos.
+
+> **Corrección de una conclusión anterior.** Antes se interpretó el acuerdo bajo
+> del top25 (0,64–0,76) como "la firma de un modelo cuyas logits de letra están
+> calibradas mientras su razonamiento no compromete". Eso era **incorrecto**.
+> Buena parte de ese hueco es el parser leyendo la enumeración en respuestas
+> truncadas, no el modelo contradiciéndose. Los `agree` que están en
+> `higia-uq/eval_out/t2_*` **sobreestiman la inconsistencia** del modelo.
+
+---
+
+## 7. El arreglo, y dónde vive
+
+`tools/generar_harness.py` lee el harness compartido y **genera**
+`tools/eval_accuracy_variantes.py` con dos cambios:
+
+1. Un `StoppingCriteria` que corta ante un segundo `## Final Response` o
+   cualquier `## Thinking` (el prompt ya abre el bloque de razonamiento, así que
+   uno nuevo es un reinicio), más truncado del texto guardado.
+2. El parser devolviendo `None` cuando no hay bloque final. Una respuesta que
+   nunca declaró su conclusión es imparseable, no la letra `a`.
+
+**`~/higia/shared/tools/eval_accuracy.py` no se modificó** — se verificó por md5
+que quedó idéntico y no se dejó `.bak` de residuo. Lo usan `higia-uq` y
+`eunacom_eval`, y el parche cambiaría `pred_text` y `agree_elic_text` de todas sus
+mediciones. El generador **se niega a correr si detecta que el compartido fue
+parcheado**, así que no hay forma de terminar con el arreglo en los dos lados.
+
+Se mantuvo intacta la semántica de `finished` ("emitió EOS") para no romper
+comparaciones viejas; lo nuevo va en `stop_reason` (`eos` | `bucle` | `max_new`).
+`--sin_corte_bucle` restaura el comportamiento original.
+
+Para resultados ya medidos hay `tools/recalcular_texto.py`, que recalcula
+`pred_text` sobre el campo `response` guardado y agrega `pred_text_v2` /
+`agree_v2` sin borrar los originales. Funciona sobre cualquier `eval_out`.
+
+---
+
+## 8. El sesgo de muestreo de `--n`
+
+`eval_accuracy.py --n K` toma un **prefijo** (`Q = Q[:K]`), y como las preguntas
+vienen ordenadas por `parent_numero` eso entrega un bloque clusterizado por
+especialidad: las primeras ~120 son casi todas de ORL y Oftalmología. Con el
+top25 ese prefijo dio **0.733** contra **0.867** sobre el set completo.
+
+`tools/submuestra.py` muestrea con paso uniforme y —esto es lo importante— elige
+el conjunto de padres **una vez** y lo aplica igual a las seis condiciones, de
+modo que el análisis apareado sigue siendo válido.
+
+---
+
+## 9. Mediciones con el harness arreglado
+
+Subconjunto `sub40` (40 preguntas representativas y apareadas), `MAX_NEW=1024`.
+
+| | v4 full | top25 |
+|---|---|---|
+| `original` acc | 0.875 | 0.975 |
+| `noto` acc | 0.350 | 0.625 |
+| delta apareado | **−0.525** (21 se rompen, 0 se arreglan, p<0.001) | **−0.350** (14 se rompen, 0 se arreglan, p<0.001) |
+| `finished` | **1.000** | 0.475 / 0.300 |
+| `stop_reason` | 40/40 `eos` | 14/40 y 18/40 **bucle** |
+| parseables | **40/40** | 26/40 y 31/40 |
+| acuerdo | 0.975 | 1.000 / 0.871 |
+| largo mediana | 2267 chars | 2953 chars |
+
+### Lo que se puede afirmar
+
+**El bucle es exclusivo del top25.** El v4 full nunca cicla: las 80 respuestas
+terminaron solas, con un único bloque final, 100% parseables. El bucle no viene
+de los datos ni del prompt sino del SFT parcial — entrenar solo el 25% superior
+de las capas deja el comportamiento de terminación a medio aprender. El arreglo
+del harness importa solo para los arms top20/top25.
+
+**El derrumbe en `noto` es grande en los dos modelos** y no es ruido
+bidireccional: cero preguntas en la celda "solo la condición acierta". Es pérdida
+pura, con McNemar p<0.001 incluso a n=40.
+
+### Lo que NO se puede afirmar
+
+Con n=40 el error estándar de una proporción llega a ±0,08. La diferencia de
+0,10 en `original` entre los dos modelos está dentro del ruido, y el 0.875 del
+full no es comparable con los 0.805 medidos sobre las 1229. **Nada de la sección
+de accuracy es un resultado.**
+
+Y `noto` sola no permite concluir: falta el `noto_distractor` al lado para
+separar "falla al eliminar" de "aversión al string". Eso es la tabla 2×2 de
+`resumen_variantes.py`, y necesita esa condición corrida.
+
+---
+
+## 10. Pendiente
+
+- Correr las seis condiciones completas (1229/1228 por condición) en `t2_full`,
+  `t2_top25` y el base `Qwen/Qwen3.5-9B` como control. Son ~7.400 generaciones
+  por modelo; con `MAX_NEW=2048` conviene `nohup`.
+- Resolver la contradicción del par **944/986** (Apgar y pronóstico neurológico).
+- Decidir qué hacer con la duplicación de ítems en cirugía/urología/ORL antes de
+  reportar correlaciones entre ítems.
+- Ruido menor anotado y no corregido: ~10 ítems con `especialidad` heredada
+  equivocada, unidades erradas en algún enunciado (calcemia en mEq/l), y el ítem
+  697 con dos distractores copiados de una pregunta de cardiología.
+
+---
+
+# Fase GRPO
+
+## GRPO-1. Construcción del pool (T1) y lo que apareció al filtrarlo
+
+Punto de partida: los corpus grandes (`corpus_v5/v7/v9/control.json`) ya no
+están en disco, así que el pool de RL se arma desde los MCQ intermedios.
+Fuentes permitidas: HEAD-QA (12 381, de `mcq_limpio` excluyendo CasiMedicos),
+PeruMedQA 2018-2020 (3 134), el set NOTA balanceado (1 600) y los MCQ de PubMed
+(2 600). Total bruto 19 715; 19 601 tras deduplicar.
+
+### 1.1 CareQA no es un benchmark limpio: el 77 % está dentro de HEAD-QA
+
+`DATASETS.md` §5 afirma, sobre CareQA:
+
+```
+con HEAD-QA (que está DENTRO de nuestro corpus):  0 / 6 693
+```
+
+**Ese número es incorrecto.** El filtro de no-solapamiento del pool, que compara
+por hash de enunciado normalizado contra todo el arnés, lo destapó de inmediato.
+Medido sobre `prompts/careqaS1_original_formatted.json` (5 567) contra los
+12 381 HEAD-QA de `mcq_limpio.json`:
+
+| criterio | items | % de HEAD-QA | % de CareQA |
+|---|---:|---:|---:|
+| enunciado normalizado idéntico | 4 413 | 35.6 % | 79.3 % |
+| **+ conjunto de opciones idéntico** | **4 276** | **34.5 %** | **76.8 %** |
+| + misma respuesta correcta (por texto) | 4 272 | 34.5 % | 76.7 % |
+
+No son colisiones de enunciados genéricos cortos: 3 146 de los 4 413 tienen el
+enunciado de ≥12 palabras, y 4 276 comparten además el conjunto literal de
+alternativas. Ejemplo:
+
+```
+HEAD  headqa_psychology_2019_1   ==  CARE  careqa_2020_4499
+  «Un niño, ante la pregunta de por qué no se debe pegar a un compañero,
+   contesta: 'porque si la profesora te ve, te castiga'. De acuerdo con
+   Kohlberg, ¿…»
+  opciones idénticas: Nivel formal. / Nivel instrumental. / Nivel intuitivo. /
+                      Nivel preconvencional.
+```
+
+**Por qué se dio el 0/6 693 en su momento.** La comprobación se hizo contra
+6 693 items de HEAD-QA — el número que aparece en la tabla de contaminación de
+`DATASETS.md` §6— y no contra los **12 381** que están dentro de `mcq_limpio` y
+que son los que efectivamente alimentaron el corpus. Se verificó el subconjunto
+equivocado.
+
+**Qué invalida.** Tres cosas, y conviene decirlas enteras:
+
+1. CareQA deja de ser «el único benchmark clínico verdaderamente limpio».
+   Es el más contaminado de todos los que el proyecto trata como limpios.
+2. La **única victoria limpia y con margen** que el proyecto se apuntaba
+   —`control` 0.8980 frente al base 0.8770 en CareQA, σ≈0.002 (§26, §35)— pasa
+   a ser ininterpretable como generalización. `control` es on-policy sobre
+   prompts que incluyen HEAD-QA, o sea sobre el 77 % de CareQA. El +2.1 es
+   compatible con memorización.
+3. El criterio de éxito 6 de esta fase («CareQA, benchmark limpio, no cae»)
+   se apoya en una premisa falsa. Se mantiene la medición, cambia la lectura:
+   CareQA pasa a leerse como *contaminado*, junto a CasiMedicos-Arg.
+
+Los benchmarks que siguen siendo limpios: **PeruMedQA-2022** (split temporal),
+**NUBes** y **\*TEMIST**. Ninguno es MCQ clínico de conocimiento general, que es
+justo lo que CareQA aportaba. El proyecto se queda sin vara limpia de
+generalización en su formato principal.
+
+No se ha tocado ningún fichero del arnés. Lo que sigue es decisión del usuario.
+
+### 1.2 Composición y las decisiones que la fijan
+
+`grpo/build_grpo_pool.py`, salida `/data/grpo/pool_v1.jsonl`. 40 % MCQ estándar
+(15 % de ellos con abstención `NS`), 30 % multiformato pareado, 25 % variantes,
+5 % reserva.
+
+**CasiMedicos fuera, 703 items.** Sus textos son los de CasiMedicos-Arg y están
+contaminados 622/622. La exclusión es por `fuente` y se cuenta en el reporte.
+
+**Dedup por (enunciado + opciones + correcta), no por enunciado.** La primera
+versión deduplicaba por enunciado y borraba `mcq_noto_train` **entero**: 1 552
+de sus 1 600 items reutilizan enunciados de HEAD-QA cambiando una opción por
+NOTA. Se perdía justo el set que corrige que el modelo nunca elija «ninguna de
+las anteriores».
+
+**La proporción NOTA se fija explícitamente, no sale del muestreo.** Dejada al
+azar daba **0** NOTA-positivos: las fuentes traen el sesgo al revés (PeruMedQA,
+4 004 preguntas con NOTA y correcta en 1). Se fija a `--nota_pos_frac 0.003`, la
+tasa real de EUNACOM, con `--nota_presente_frac 0.075` y el tope heredado de
+1 200 sobre el bloque estándar. Medido: 480 con NOTA, 19 NOTA-correcta = 0.30 %.
+El estrés de NOTA no vive aquí sino en la condición `noto` de las variantes,
+que se contabiliza aparte.
+
+**Las variantes reutilizan items del bloque estándar; los demás bloques son
+disjuntos.** Es como funciona la propia suite de EUNACOM —las seis condiciones
+sobre las mismas 1 229 preguntas— y el apareamiento es lo que hace comparable
+una condición con otra. Además era necesario: con la disjunción estricta hacían
+falta 16 980 items únicos y solo hay 14 708 tras el filtro.
+
+### 1.3 Consenso ciego: el panel y un 429 disfrazado de variante mala
+
+El brief pedía `nvidia/llama-3.1-nemotron-70b-instruct`. **Ese id ya no existe**
+en OpenRouter (verificado contra `/api/v1/models`); la familia NVIDIA vigente es
+`nemotron-3-*`. Panel: `nvidia/nemotron-3-super-120b-a12b`,
+`deepseek/deepseek-chat-v3.1`, `google/gemini-2.5-flash`. Generador
+`qwen/qwen-2.5-72b-instruct`, y el script **aborta** si el generador aparece en
+el panel: votar sobre lo que uno mismo escribió no es una segunda opinión.
+
+Primera medición de aceptación (n=125 variantes, 467 llamadas):
+
+| tipo | aceptación |
+|---|---:|
+| shuffle | 100 % (local) |
+| noto_distractor | 96.7 % (local) |
+| noto | 90.0 % (local) |
+| paraphrase | 72.9 % |
+| **counterfactual** | **26.0 %** |
+
+Con **156 HTTP 429 de nemotron** en esa misma corrida. Y un 429 no es solo una
+llamada perdida: un panelista que no vota deja el consenso en dos votos, donde
+hacen falta dos acuerdos — o sea, unanimidad. **El rate limit se estaba
+disfrazando de variante mala.** Dos arreglos:
+
+- Limitador de un hueco mínimo por modelo (`LimitePorModelo`), en vez de seis
+  hilos golpeando al mismo proveedor.
+- El consenso distingue ahora `rechazo` de `indeterminado`. La tasa de
+  aceptación se calcula solo sobre las variantes que el panel **pudo juzgar**;
+  los indeterminados se cuentan aparte y no contaminan el número que se usa
+  para dimensionar la corrida.
+
+El multiplicador de candidatos sale de la aceptación medida
+(`MULT_CANDIDATOS`: paraphrase 1.9, counterfactual 5.2), no de un 2.2× a ojo —
+con 2.2× el counterfactual se quedaba al 26 % de su cuota **sin avisar**.
+
+## GRPO-2. Recompensa (T2)
+
+`grpo/rewards_grpo.py`, ocho componentes, 100 % local y determinista, smoke test
+sin GPU (`python3 grpo/rewards_grpo.py`, 16 comprobaciones).
+
+**El ancla no puede ser una KL de grupo.** La formulación obvia —KL(π_θ ‖ π_base)
+sobre las letras, estimada con las G rollouts— **aporta gradiente cero**: en
+GRPO la ventaja se centra dentro del grupo, y una KL calculada sobre la
+distribución empírica del grupo es un escalar por grupo, que se cancela al
+centrar. Se usa la versión por-completion, `r_ancla(i) = log π_base(letra_i|x)`,
+que sí varía entre hermanos y cuya media sobre el grupo es
+−[KL(π_θ‖π_base) + H(π_θ)]: el ancla buscada más un bonus de entropía que
+empuja en contra del colapso, el otro fallo que se está vigilando.
+
+La distribución del base se precomputa offline (`grpo/precompute_base_letters.py`,
+reutilizando `build_letter_ids` del arnés sin reescribirlo) y **apunta siempre al
+base**, nunca al checkpoint de inicio: el base es el único modelo del proyecto
+con la calibración intacta (NLL 0.693 frente a 1.7-3.2).
+
+**El detector de idioma está validado contra medición independiente.** Es una
+heurística local por palabras funcionales (el vocabulario clínico es cognado y
+no discrimina). Contrastado con las trazas reales de `eval_out/`:
+
+| modelo | detector dice español | §35 midió |
+|---|---:|---:|
+| base | 0.0 % | 0 % |
+| control | 0.0 % | 0 % |
+| d03 | 99.8 % | 99.1 % |
+| v9 | 100.0 % | 99.6 % |
+
+Reproduce los cuatro. De paso confirma que **Run 1 (`control`) va a necesitar
+`--prefill`**: es 0 % español.
+
+**El presupuesto de think penaliza solo el exceso.** Verificado en el smoke: 10
+y 20 tokens con presupuesto 20 dan la misma recompensa; 60 la baja. Nunca se
+premia brevedad per se — el proyecto ya pagó esa lección (§7 de `DATASETS.md`).
+
+### Checkpoints de partida, confirmados con el usuario
+
+| run | checkpoint | por qué |
+|---|---|---|
+| Run 1 | `/data/higia_train/vllm/control` | top-25 % (`TRAIN_TOP_FRAC=0.25`), acc 0.8766, NLL 1.735 — el SFT menos dañado |
+| Run 2 | `/data/higia_train/vllm/v9_top25` | «destilado» del 27B; conducta 99.6 % español / 0.945, calibración destruida (NLL 3.196) |
+| ancla | `Qwen/Qwen3.5-9B` | nunca el checkpoint de inicio |
+
+## GRPO-3. Sustituto de CareQA: qué hay disponible, medido
+
+Con CareQA caído (§GRPO-1.1) el proyecto se queda sin vara limpia de
+generalización en MCQ. Se buscó en HuggingFace y **no existe ningún examen
+médico latinoamericano de tamaño útil**: lo que hay en español nativo son
+`Spanish-MMLU-Clinical` (265 ítems, y da 4 solapes por hash + 5 por Jaccard
+contra lo nuestro), `aya-global-exams-spanish` (466, exámenes generales) y
+`aya-mm-exams-spanish-medical` (158, que resultó ser **imágenes**). Ninguno
+sirve. La vía es traducir.
+
+### 3.1 La comprobación cruzada, y cómo se hizo posible
+
+Comparar un examen inglés contra una fuente española no se puede hacer
+literalmente. Pero **HEAD-QA tiene versión inglesa paralela**
+(`EleutherAI/headqa`, 6 765 ítems en/es alineados por posición), así que se
+mapea es→en y se compara el candidato inglés contra los enunciados ingleses de
+los HEAD-QA que **están dentro de nuestro corpus**. Cubre el 54.1 % de nuestros
+12 381; el resto no es verificable sin traducir, y así queda anotado.
+
+| candidato | n | opciones | solape con HEAD-QA-en-corpus |
+|---|---:|---:|---|
+| `bigbio/med_qa` `en_source` test | 1 273 | 5 | **0** |
+| `mkieffer/Medbullets` op5 | 308 | 5 | **0** |
+| `TsinghuaC3I/MedXpertQA` Text | 2 450 | 10 | **0** |
+| `openlifescienceai/medmcqa` val | 4 183 | 4 | 10 (enunciados genéricos: «Ceramide is:») |
+
+**MedQA es el sustituto principal**: 1 273 contra las 1 229 de EUNACOM y 5
+opciones contra 5, o sea paridad de tamaño y de formato.
+
+**La advertencia que va pegada:** MedQA es de los benchmarks médicos más usados
+del mundo y casi con certeza está en el preentrenamiento de Qwen3.5. Eso es
+contaminación **a nivel de modelo**: no se mide, no se quita, y traducir no la
+elimina. Es «limpio respecto a nuestro corpus», no «limpio». Por eso se añaden
+Medbullets (2024) y MedXpertQA (2025), posteriores y diseñados como sucesores
+difíciles de MedQA.
+
+### 3.2 MedXpertQA: el de 5 opciones es el multimodal
+
+`Text/test` son 2 450 con **10 opciones (A–J)**; `MM/test` son 2 000 con 5, pero
+**200/200 de la muestra llevan imágenes**. Para un pipeline de texto solo sirve
+el de 10.
+
+Decisión: **se recorta a 5** (la correcta + 4 distractores, semilla por índice),
+para que entre en el arnés de elicitación sin tocar `build_letter_ids` —que la
+propia `eval_vllm.py` avisa de no tocar—. El coste, dicho entero: los números
+dejan de ser comparables con los publicados de MedXpertQA y el azar sube de 1/10
+a 1/5. Sigue valiendo para comparar **nuestros** modelos entre sí, que es para lo
+que se trae; no para citar contra la literatura.
+
+### 3.3 La validación juzga la traducción, no la medicina
+
+Primer diseño: que un panel responda la versión española y aceptar si acierta el
+gold, como se validan las variantes del pool. **Está mal para esto.** MedXpertQA
+está diseñado para que los modelos fallen; exigir que el panel acierte
+rechazaría las traducciones *buenas* por ser preguntas difíciles, y el sesgo no
+sería aleatorio: se quedaría justo con lo fácil, que es lo contrario de para lo
+que se trae un benchmark difícil.
+
+Se valida fidelidad en dos capas: determinista (claves preservadas, **todos los
+números del original presentes** —las viñetas van llenas de edades y valores de
+laboratorio, y perder «3.5 mg/dL» rompe el ítem aunque suene perfecto—, idioma
+español por el detector local ya validado, razón de longitud) y consenso de
+fidelidad ≥2/3 sobre original vs traducción.
+
+Smoke sobre 12 ítems de MedQA: 12/12, fidelidad 100 %.
+
+### 3.4 UltraMedical: qué es y qué no
+
+`TsinghuaC3I/UltraMedical`, 409 593 filas, **no es un benchmark**: es un corpus
+de instrucción (conversación human/gpt con CoT) construido a partir de otros.
+
+| fuente | n | tipo | verificable |
+|---|---:|---|---|
+| TextBookQA | 91 684 | Exam | MCQ 4 opciones, 100 % parseable |
+| PubMedQA | 88 688 | Literature | yes/no/maybe, balanceado (29.9k/29.3k/29.5k) |
+| MedMCQA | 58 871 | Exam | MCQ 4 opciones |
+| MedQA-Evol | 51 808 | Exam | MCQ 4 opciones (reescrituras de MedQA train) |
+| MedQA | 9 343 | Exam | MCQ 4 opciones |
+| ChatDoctor · MedInstruct · WikiInstruct · MedQuad · Medical-Instruct-120k | 85 910 | Open-End | **no verificable** |
+
+**No invalida MedQA-es como benchmark**, y esto se midió en vez de suponerlo:
+
+```
+MedQA TEST (1273)          dentro de UltraMedical:    0/1273 =  0.0%
+MedQA train (10178)        dentro de UltraMedical: 9344/10178 = 91.8%
+MedMCQA validation (4183)  dentro de UltraMedical:     4/4183 =  0.1%
+MedQA TEST vs MedQA-Evol   (jaccard >= 0.5):           0
+```
+
+El holdout está respetado: UltraMedical se construyó sobre los splits de
+entrenamiento.
+
+## GRPO-4. Infraestructura, throughput y las dos puertas
+
+### 4.1 El entorno tenía una trampa que costó dos smokes
+
+Ningún venv del cluster servía: `eunacom_eval` y `~/.venv` no traen TRL ni
+DeepSpeed; `higia_qwen_v3` no trae vLLM. Se creó `/data/grpo/venv`.
+
+**TRL declara su dependencia de vLLM como un EXTRA** (`vllm<=0.27.1 ;
+extra == "vllm"`), así que `pip install trl` no la impone. Se instaló vLLM
+0.28 y todo parecía correcto —`import trl` funcionaba, `GRPOConfig` traía sus
+189 campos, el dry-run pasaba— hasta que arrancaron los 8 procesos y reventó
+en `from vllm.distributed.weight_transfer.nccl_engine import
+NCCLTrainerSendWeightsArgs`. La verificación del instalador ahora importa
+`GRPOTrainer`, no solo `GRPOConfig`: el fallo vivía justo donde no se miraba.
+
+**`flash-linear-attention` no es opcional para Qwen3.5.** Es una arquitectura
+híbrida con capas de atención lineal; sin `fla`, transformers cae a una
+implementación de referencia que avisa *«This is correct but much slower»* en
+un warning perdido entre miles de líneas. Medido: **un paso del optimizer no
+terminó en 14 minutos** (400 pasos = >90 h, con dos runs por delante). No es
+una optimización, es la diferencia entre viable e inviable.
+
+**El stack nuevo reproduce el histórico**: base en EUNACOM `acc(elicit)=0.8853`
+contra 0.8804±0.0044 (5 semillas) y 0.8836 (una pasada), `finished` 0.761 vs
+0.780. Los números del proyecto siguen siendo comparables con vLLM 0.27 y
+transformers 5.17.
+
+### 4.2 Colocado vs servidor: se midió, y ganó el default
+
+| modo | s/paso | h por run |
+|---|---:|---:|
+| **colocado** | **520** | **57.8** |
+| servidor (4 vLLM + 4 training) | 630 | 70.0 |
+
+La hipótesis era que la caché KV pequeña del colocado (`gpu_util 0.30`) era el
+cuello de botella y que dedicarle 4 GPUs al 0.85 lo arreglaría. **Falsa**: pesa
+más perder la mitad de las GPUs de entrenamiento y sincronizar los pesos por
+red en cada paso. El default de TRL era el bueno, pero ahora está medido.
+
+### 4.3 Aritmética del batch, y el vocabulario de 248k
+
+Dos bugs en `construir_config`:
+
+- La fórmula daba **16 prompts/paso en vez de los 128** configurados. Ocho
+  veces menos batch, en silencio.
+- `per_device_train_batch_size = G = 8` daba OOM en `selective_log_softmax`: el
+  vocabulario de Qwen3.5 son ~248k tokens, así que el tensor de logits es
+  `per_device × 4096 × 248k` ≈ 16 GB en bf16 y otro tanto en fp32. Bajado a 2
+  por dispositivo, compensando con acumulación.
+
+Y una **lista blanca de claves de config** que se saltaba la detección de
+capacidades dejó pasar `warmup_ratio`, que no existe en TRL 1.12: los 8
+procesos murieron al arrancar. Ahora se filtra todo contra los campos reales de
+la dataclass. Se descubrió así que tampoco existen `max_prompt_length` ni
+`save_safetensors` (mapeados a `vllm_max_model_length` y `save_only_model`).
+
+### 4.4 El presupuesto de generación NO se puede recortar
+
+Se propuso bajar `max_completion_length` de 4096 a ~2560 apoyándose en los 1129
+tokens de think que reportó el smoke sobre el pool fácil. **La distribución real
+de `control` sobre EUNACOM lo desmiente:**
+
+```
+media 2219 · p50 1796 · p90 4096 · p95 4096 · p99 4096
+   con 2048: 42.7 % de trazas truncadas · 2560: 32.6 % · 3072: 26.8 % · 4096: 0.2 %
+```
+
+Que p90 = p95 = p99 = 4096 significa que la distribución está **censurada en el
+techo**. El 1129 del smoke engañaba porque ahí el prefill estaba activo y el
+pool era más corto que EUNACOM.
+
+### 4.5 Las dos puertas: foto y curva
+
+Se había puesto el 0.85 de cierre de `</think>` como **condición de largada**.
+Es un error de lectura: el brief lo define como tripwire de parseo **tras el
+step 30**. Un checkpoint que razona largo empieza por debajo del umbral por
+definición, y en el step 0 eso no dice si el presupuesto es corto o si la
+penalización de exceso lo va a corregir.
+
+Esquema adoptado, a propuesta del usuario:
+
+| pieza | criterio |
+|---|---|
+| puerta de largada | aborta solo bajo 0.70; entre 0.70 y 0.85 lanza con aviso |
+| tripwire de cierre | step 60: si media(últimos 20) ≤ media(primeros 20)+0.02 y < 0.85 → DETIENE |
+| escalada | relanzar con 5120/6144 desde el último checkpoint (`--reanudar auto`) |
+
+Cuesta ~8.7 h averiguarlo contra 22 h por run de asumirlo. **Es la curva la que
+decide, no la foto.**
+
+Queda una salvedad anotada: `mask_truncated_completions` no borra del todo las
+trazas largas —siguen entrando en la media del grupo y elevan la ventaja de las
+que cerraron— pero el empuje hacia lo corto conserva una componente que no se
+diseñó. El punto de escalada es lo que la acota.
+
+### 4.6 La recompensa de consistencia no se disparaba nunca
+
+`batch/pares_consistencia = 0` en el smoke. Con 128 prompts muestreados de
+15 130, la esperanza de que dos hermanos del mismo `fact_id` caigan en el mismo
+lote es **0.34**. El componente existía y estaba muerto.
+
+Arreglo: barajar por **unidades** (un registro suelto, o el grupo entero de un
+`fact_id`) y aplanar manteniendo los hermanos contiguos, con
+`shuffle_dataset=False` para que TRL no los vuelva a separar. Medido sobre el
+pool: **13.69 pares por lote**.
+
+### 4.7 Semilla posicional: el bug que rompía la reproducibilidad
+
+La convención es «semilla derivada del índice del ítem». Estaba implementada
+como *índice en la lista de turno* (`for i, it in enumerate(aptos)`). No es lo
+mismo: al cambiar el orden o el filtrado, cambia la posición y con ella la
+moneda que decide si un V/F sale verdadero o falso, cómo se baraja un `shuffle`,
+y **qué hechos van a held-out**.
+
+Detectado porque el pool acumuló 24 152 registros en vez de 16 000, con el mismo
+ítem generando un V/F `verdadero` y otro `falso` con ids distintos. Lo grave no
+era el duplicado: **un hecho reservado para evaluación podía pasar a
+entrenamiento al reconstruir el pool**. Ahora la semilla sale de un hash del
+`src_id`.
+
+### 4.8 El generador: del 8 % al 56.6 % de aceptación
+
+`qwen/qwen-2.5-72b-instruct` empezó a devolver HTTP 400 a media tarde tras haber
+funcionado —el enrutado de OpenRouter cambia sin aviso— y el cortacircuitos,
+pensado para panelistas, lo desactivó **en silencio**: el pool se construyó con
+`paraphrase` 4/800 y `counterfactual` 0/800 sin quejarse. Ahora hay una sonda
+previa y la caída del generador aborta.
+
+El arreglo de fondo fue mover la generación a local con **`Qwen3.8-27B`** (en
+caché, 0.9015 en EUNACOM contra 0.8804 del base, §14), mezclando un 25 % por
+OpenRouter para que un solo generador no imprima su estilo en las 7200
+variantes. Y corregir dos desajustes: el pool elegía candidatos distintos a los
+pregenerados, y aplicaba el **filtro de dificultad a las variantes**, que es el
+criterio equivocado — ese filtro mide la dificultad del ítem *original*, y un
+counterfactual cambia el caso.
+
+| | antes | ahora |
+|---|---:|---:|
+| paraphrase | 77.6 % | **97.1 %** |
+| counterfactual | 8 % | **56.6 %** |
+
+### 4.9 Dificultad: la hipótesis de la memorización era falsa
+
+| fuente | n | accuracy | triviales |
+|---|---:|---:|---:|
+| um_evol | 3692 | 0.8995 | 80.4 % |
+| um_textbook | 3737 | 0.8871 | 76.9 % |
+| v6_pubmed | 2598 | 0.8322 | 71.2 % |
+| headqa | 7762 | 0.8280 | 69.7 % |
+| perumedqa | 3082 | 0.7171 | 53.6 % |
+| noto_balanceado | 1001 | 0.6274 | 41.2 % |
+| **medxpertqa** | 994 | **0.3089** | **13.2 %** |
+
+HEAD-QA 0.8280 contra 0.8322 de mediana del resto: **brecha −0.004**. `control`
+rinde parejo entre fuentes pese a haberse entrenado on-policy sobre HEAD-QA. El
+pool era genuinamente fácil, no estaba memorizado.
+
+De paso, un resultado incómodo: **los 7429 ítems de UltraMedical que se
+añadieron son los más fáciles del pool**. Aportan diversidad de estilo, que es
+para lo que se trajeron, pero como fuente de gradiente son los peores.
+
+**El filtro duro habría sido peor que el problema.** Eliminar el 66.9 % de
+triviales dejaba 7575 ítems, por debajo de lo que el pool necesita, y sobre todo:
+el arnés no es difícil (`control` saca 0.8766 en EUNACOM), y el Brier premia
+declarar confianza alta cuando se acierta. Un pool sin ítems que el modelo
+domina no tiene con qué enseñarle a estar seguro cuando debe, y el empujón neto
+sería hacia la infraconfianza — el lado contrario de la calibración que se
+quiere reparar. Se **capa** al 35 % en vez de eliminar.
+
+### 4.10 Efecto del rediseño del pool
+
+| | pool fácil | pool real |
+|---|---:|---:|
+| grupos colapsados | 0.812 | **0.438** |
+| accuracy del batch | 0.969 | 0.523 |
+| think medio | 1129 | 2030 |
+
+Más del doble de grupos aportan gradiente. TRL 1.12 **no trae dynamic sampling
+de DAPO**, así que el 43.8 % restante se procesa igual sin aportar nada; queda
+anotado como el siguiente margen de mejora.
+
+## GRPO-5. El init de Run 1: por qué `control` y por qué eso lo cambia todo
+
+El brief pedía **Run 1 = SFT-parcial top-25 %**, descrito como «cold-start:
+formato domesticado, calibración casi intacta», con acc 0.867 y ECE 0.032.
+
+**Ese checkpoint no existe.** Ninguno de los candidatos tiene esos números, y
+—más importante— ninguno tiene las dos propiedades a la vez. Conducta medida
+sobre `eval_out`:
+
+| checkpoint | español | terminación | think p50 | acc | NLL |
+|---|---:|---:|---:|---:|---:|
+| base | 0.0 % | 0.771 | 1732 | 0.8771 | **0.693** |
+| `control` (top25 on-policy) | 0.0 % | 0.768 | 1803 | 0.8796 | 1.735 |
+| `v7_top25` | **100 %** | **0.922** | 1347 | 0.8625 | 2.775 |
+| `v9_top25` (destilado) | 99.8 % | 0.948 | 797 | 0.8609 | 3.196 |
+| `d03` (merge WiSE-FT) | 99.8 % | 0.959 | 857 | 0.8682 | 3.172 |
+
+`control` **sí es** un SFT-parcial: `TRAIN_TOP_FRAC=0.25` en
+`tools/cola_control_receta.sh:90`. Se eligió entre tres candidatos top-25 %
+porque era el menos dañado en calibración (NLL 1.735 frente a 2.775 de v7) y el
+único que empataba al base en `original`. La ficha de la decisión anotaba
+«español 0 % → necesita prefill».
+
+**Lo que no se dijo al decidir, y cambia la lectura del run:** que un init con
+0 % español y terminación 0.768 **no es un cold-start**. La premisa del patrón
+Kimi k1.5/K2 es arrancar el RL con el formato ya domesticado; `control` no lo
+domesticó. El que sí encaja con la descripción del brief es **`v7_top25`**
+(100 % español, terminación 0.922), a cambio de peor calibración.
+
+Consecuencias, si se mantiene `control`:
+
+- El run se parece a **«GRPO sobre el base»**, no a un cold-start: toda la
+  patología conductual está por arreglar.
+- El criterio de éxito `think p50 ≤ 1000` parte de 1803, no de ~850.
+- El presupuesto de cierre va más apretado (medido en el smoke: 0.789).
+
+Y una observación que el hallazgo de CareQA vuelve incómoda: **`control` está
+dominado por el base**. Mismo idioma (0 %), terminación y think casi idénticos,
+accuracy dentro del ruido, y NLL 2.5× peor. Su única ventaja grande era CareQA
+(+2.1, σ 0.002), que es justo el benchmark que resultó estar 76.8 % dentro de
+HEAD-QA. Si se va a entrenar desde un init sin ventaja conductual, el base la
+tiene mejor calibrada.
+
+### 5.1 Decisión: se mantiene `control`, con la lectura ajustada
+
+Puesto el análisis anterior delante, la decisión fue **seguir con `control`**.
+Queda por escrito para que la lectura de los resultados parta de la premisa
+correcta:
+
+- Este run **no es un cold-start**. Es GRPO sobre un init con la patología
+  conductual entera (0 % español, terminación 0.768, think p50 1803), más
+  cercano al escenario «GRPO sobre el base» que al patrón Kimi.
+- El criterio de éxito **`think p50 ≤ 1000` parte de 1803**, no de ~850. Es el
+  objetivo más lejano de los cinco.
+- **El idioma es el grueso del trabajo conductual**, no un detalle: hay que ir
+  de 0 % a ≥99 % con un prefill y un componente de peso 0.2.
+- El presupuesto de cierre va apretado desde el arranque (0.789 medido), que es
+  justamente lo que el tripwire de curva del step 60 vigila.
+- Se parte con 1.04 puntos de NLL de desventaja frente al base sin comprar
+  ventaja conductual a cambio. Si el run no llega al criterio de calibración
+  (NLL ≤ 1.0), esa desventaja inicial es parte de la explicación y no debe
+  atribuirse entera al RL.
+
+Alternativas descartadas y por qué podrían volver: **`v7_top25`** es el único
+SFT-parcial que encaja con la descripción del brief (100 % español, terminación
+0.922, think 1347) y sería el cold-start real, a cambio de NLL 2.775; **el
+base** tiene la mejor calibración (0.693) y accuracy (0.8804) del proyecto con
+la misma carga conductual que `control`, y prueba la pregunta más limpia —
+¿puede el RL instalar la conducta que el SFT no consiguió, sin el daño que el
+SFT causa?
+
+---
+
+## GRPO-6. Run 1 (`control`): el resultado
+
+400 pasos de GRPO en total —100 en `grpo_control_r1`, 300 más en
+`grpo_control_r1c` partiendo de su `checkpoint-100`—, unas 58 h de las 8 A100.
+Evaluación completa sobre los 14 checkpoints (EUNACOM `original`) y batería
+larga sobre `final`, `checkpoint-200` y `checkpoint-100`.
+
+**Resumen en una línea:** el RL compró terminación, brevedad y la capacidad de
+eliminar; no compró calibración ni idioma, que eran los dos objetivos con
+criterio de éxito numérico.
+
+### 6.1 `noto` se mueve por primera vez en el proyecto
+
+| condición | `control` (init) | GRPO final | Δ |
+|---|---:|---:|---:|
+| original | 0.8796 | 0.8861 | +0.7 |
+| shuffle | 0.8820 | 0.8820 | 0.0 |
+| paraphrase | 0.8836 | 0.8885 | +0.5 |
+| **noto** | 0.5899 | **0.6827** | **+9.3** |
+| noto_distractor | 0.8877 | 0.8755 | −1.2 |
+| counterfactual | 0.9259 | 0.9300 | +0.4 |
+
+§34 había medido que `noto` **hunde a los cinco modelos por igual**: base,
+control, d03, v7 y v9 entre 0.5614 y 0.5924, con una caída desde `original` de
+−0.285 a −0.301 en todos. Ni el SFT, ni la destilación, ni WiSE-FT la tocaban.
+El RL le mete **+9,3 puntos**.
+
+La tabla 2×2 para la que se construyó `noto_distractor` da el mecanismo: `noto`
+sube 9,3 y `noto_distractor` baja 1,2. El modelo **se atreve a elegir «ninguna
+de las anteriores»**, lo que acierta cuando NOTA es la clave y cuesta poco
+cuando es distractor. El saldo neto es claramente positivo y el coste está
+acotado y medido, que es justo lo que la condición de control existe para
+distinguir.
+
+Encaja con el diseño del pool: la proporción de NOTA se fijó explícitamente al
+0,30 % (la tasa real de EUNACOM) y las variantes `noto` son el 4,2 %.
+
+### 6.2 La calibración no se reparó
+
+| | `control` (init) | GRPO final | base |
+|---|---:|---:|---:|
+| NLL (EUNACOM `original`) | 1.735 | 1.845 | **0.693** |
+| ECE | 0.1169 | 0.1159 | 0.1013 |
+| **AUROC** (G-NLL) | 0.514-0.575 (los SFT) | **0.504** | **0.684** |
+
+**AUROC 0.504 es azar**: la confianza del modelo no contiene información sobre
+si va a acertar. El criterio de éxito era ≥0.65. La curva riesgo-cobertura lo
+confirma — al 50 % de cobertura la accuracy sube **+0.0032**, y el umbral de
+confianza en la mitad superior es **1.0000**: declara certeza absoluta en casi
+todo.
+
+**Cero abstenciones explícitas en 1229 preguntas**, coherente con el
+`batch/frac_abstencion` que estuvo en 0.000 exacto los 400 pasos. El componente
+2 de la recompensa no se disparó nunca, pese a que el 15 % del bloque MCQ
+estándar lo permitía.
+
+La NLL sube 0.11 y el Brier de entrenamiento quedó plano (−0.252 → −0.253 entre
+el primer y el último tramo de 50 pasos). El ancla mantuvo la KL estable
+(`rw/ancla` plano en −0.117) pero eso conserva la distancia al base, no la
+reduce.
+
+### 6.3 El español era el prefill, no el modelo
+
+Durante el entrenamiento `batch/frac_espanol` llegó a 0.98. En evaluación:
+
+| checkpoint | español |
+|---|---:|
+| 25 | 0.0 % |
+| 150 | 0.0 % |
+| 300 | 0.1 % |
+
+El detector tiene evidencia en los 1229 ítems y está validado contra las trazas
+del proyecto (§GRPO-2). El checkpoint-300 empieza literalmente con *«Here's a
+thinking process that leads to the correct answer:»*.
+
+La causa: el entrenamiento usó `--prefill "Analicemos este caso paso a paso."` y
+el prompt del arnés termina en `<|im_start|>assistant\n<think>\n`, **sin
+prefill**. Lo que el RL aprendió es a *continuar* en español cuando ya hay
+español escrito, no a *empezar* en español.
+
+**La lección de diseño: el componente de idioma nunca vio la condición de
+despliegue.** Si se quiere que el idioma se internalice, el prefill no puede
+estar en el 100 % de los rollouts — hay que dejar una fracción sin él, o quitarlo
+por completo y pagar el arranque.
+
+### 6.4 Conducta, generalización y canarios
+
+| | `control` (init) | GRPO final |
+|---|---:|---:|
+| terminación (`finished`) | 0.769 | **0.906** |
+| think p50 | 1803 | **~1400** |
+| acuerdo elicit/texto | — | 0.910 |
+
+Terminación y brevedad **sí transfieren sin prefill**: es la ganancia conductual
+real del run, y es lo que el SFT solo conseguía destrozando la calibración.
+
+| conjunto | `control` | GRPO final |
+|---|---:|---:|
+| MedQA-es (limpio) | — | 0.8607 |
+| Medbullets-es (limpio) | — | 0.7652 |
+| MedXpertQA-es (limpio) | — | 0.4333 |
+| PeruMedQA-2022 (limpio) | 0.8411 | 0.8346 |
+| CareQA (**contaminado**) | 0.8980 | 0.8998 |
+
+PeruMedQA baja 0,65 puntos y MedQA-es cae de 0.8703 en el paso 100 a 0.8607 en
+el final. Son caídas de menos de un punto pero van en la misma dirección.
+
+**Canarios: aguantaron.** No se repitió lo de `v7`.
+
+| | baseline (init) | paso 100 | paso 200 |
+|---|---:|---:|---:|
+| DisTEMIST F1 | 0.4918 | 0.4903 | 0.4960 |
+| NUBes F1 | 0.4010 | 0.6005 | 0.6045 |
+| NUBes cierre `</think>` | 0.567 | 0.909 | 0.926 |
+
+La subida de NUBes es terminación, no extracción: el cierre del canal pasa de
+0.567 a 0.926 y la salida se vuelve parseable. Mismo mecanismo que §33.
+
+La trayectoria por checkpoints es **plana**: accuracy entre 0.871 y 0.885 sin
+tendencia, NLL entre 1.75 y 1.99 sin tendencia. Casi toda la ganancia conductual
+ocurrió en los primeros 100 pasos; del 100 al 400 el español sube 0,8 puntos y
+el think baja 40 tokens. **Los 300 pasos extra compraron poco.**
+
+### 6.5 Dos fallos de medición encontrados al analizar
+
+**El held-out multiformato da 0.0000 y eso es el instrumento, no el modelo.**
+Sus 523 prompts son 175 `short`, 175 `vf` y 173 `cloze` — ni un MCQ — y
+`eval_vllm.py` hace elicitación de letra: predijo `e` contra un gold de
+«miocitos cardíacos». Los 523 fallan por construcción. **La matriz de
+consistencia de T5 no se ha medido** y no se puede con este arnés: necesita un
+scorer de texto, como el `verificar()` de `rewards_grpo.py`.
+
+**La sección de análisis de `eval_grpo.sh` nunca corrió.** Buscaba
+`*__preguntas_original.jsonl` y la generación escribe `*__preguntas.jsonl`,
+porque el `sed` que deriva el nombre corta el sufijo `_original_formatted.json`
+entero. El log solo decía `✗ ningun registro`. Corregido el 2026-09-16
+(respaldo `eval_grpo.sh.bak_nombre_2026-09-16`); los números de §6.1-6.4 salen
+de correr las tres herramientas a mano con el nombre bueno.
+
+### 6.6 Tres arreglos de infraestructura que costaron el run dos paradas
+
+1. **`save_only_model=True`** hacía los checkpoints no reanudables. El run murió
+   el 11-sep al intentar el segmento 100→200 con «Can't find a valid
+   checkpoint». 14 h paradas; el `checkpoint-100` no tiene optimizador y por eso
+   `grpo_control_r1c` arranca como run nuevo desde él en vez de reanudar.
+
+2. **El `preprocessor_config.json`.** El config de Qwen3.5 declara un
+   `vision_config`, así que vLLM construye el registro multimodal y exige el
+   image processor antes de generar. TRL guarda solo lo de `processing_class`
+   (el tokenizer), así que el checkpoint sale sin él y **cualquier cosa que lo
+   cargue con vLLM muere** — reanudar, `eval_grpo.sh`, los canarios. Arreglado
+   con el callback `CopiaAuxProcesador`, más una copia explícita en `final/`,
+   que no entra en el glob `checkpoint-*`.
+
+3. **El tripwire de recompensa decreciente era un falso positivo.** Detuvo el
+   run en el paso 161 comparando los pasos 111-126 (0.9083) con los 146-161
+   (0.8314). Son **tramos distintos del pool**: se recorre en orden
+   (`shuffle_dataset=False`, para no separar a los hermanos de `fact_id`) y una
+   época son 15 130/128 = **118,2 pasos**, así que la comparación mezclaba
+   dificultades. Apareando cada paso con el que vio los mismos prompts una época
+   antes: **+0.0338, t=+4.89 sobre 42 pares** — el modelo mejoraba mientras se le
+   paraba. 8 h de GPU.
+
+   Es la **segunda vez** que este tripwire da un falso positivo (la primera, el
+   9-sep en el paso 86, por 0.0008). Ahora compara apareado contra la misma
+   posición del pool una época antes, siembra su historia desde `metricas.jsonl`
+   al reanudar, y deja el test sin aparear como respaldo con el margen subido a
+   3 ee y 10 %. Verificado por replay sobre los 161 pasos reales: no dispara; con
+   un derrumbe inyectado de 0.10 lo caza en 30 pasos y con 0.40 en 13.
+
+   De paso: `--reanudar auto` ordenaba los checkpoints con
+   `int(nombre.rsplit("-")[-1])` y el `checkpoint-161-parada` que deja el propio
+   tripwire hacía `int("parada")`. Ahora solo considera los numéricos, que son
+   además los únicos con estado del optimizador.
+
+**Y una cuarta, de disco.** La evaluación abortó 7 segundos después de terminar
+el entrenamiento: `✗ solo quedan 14G libres en / — limpia antes de correr`. La
+guarda de `tools/entorno.sh` (§32) hizo su trabajo. Lo que llenaba `/`: 52 G de
+`~/.cache/huggingface` —herencia de otros trabajos, todo el proyecto apunta a
+`HF_HOME=/data/hf_cache`— y 18 G del `wandb/` del proyecto. Se movieron a
+`/data/grpo/wandb_archivo/` las corridas de W&B ya terminadas; los 52 G siguen
+ahí.
+
+### 6.7 Qué queda
+
+- **Medir la consistencia multiformato de verdad**: scorer de texto sobre el
+  held-out, reutilizando `verificar()`.
+- **Run 2 (`v9_top25`)**, sin lanzar.
+- Si se repite el patrón: **el prefill no puede estar en el 100 % de los
+  rollouts**, y el componente de abstención necesita revisarse — 400 pasos sin
+  dispararse una sola vez es un componente muerto, como lo fue la consistencia
+  antes de §4.6.
+- El **dynamic sampling de DAPO** sigue pendiente: `frac_reward_zero_std` se
+  quedó en ~0.31, o sea que un tercio del lote no aporta gradiente.
+
+---
+
+## GRPO-7. El run de Llama, la tabla de cuatro columnas y el análisis de UQ
+
+Tras el Run 1 (§GRPO-6) se hizo un segundo run sobre otra familia,
+`nsumonte/higia-llama3.1-8b-medical-es-v2`, y se midieron las cuatro corridas
+—los dos inits y los dos resultados— **con el mismo arnés**, para que la
+comparación sea celda a celda.
+
+### 7.1 El montaje de Llama se decidió midiendo, no por analogía
+
+Ninguna decisión se heredó del run de Qwen. Cinco sondas sobre el propio init
+(n=200 salvo donde se indica):
+
+| qué se midió | resultado | decisión |
+|---|---|---|
+| formato de razonamiento | emite `## Thinking`/`## Final Response` en el **98 %** | canal **markdown**, no `<think>` |
+| idioma sin prefill | **100 %** español | **sin prefill** |
+| protocolo `Respuesta:`/`Confianza:` | **25.5 %** / **0.5 %** | `fallback_prosa` (abajo) |
+| longitud de think | p50 623 · p99 1100 · max 1101, **sin censura** | presupuesto 800 |
+| truncado a 2048 con T=1.0 | **5.4-6.3 %** | `max_completion_length` 3072 |
+
+**El canal markdown no es una concesión: es lo que el modelo ya hace.** Imponer
+`<think>` habría arrancado la recompensa de formato en 0. La objeción de
+`FORMATO_Y_ENTRENAMIENTO.md` —que el markdown causó el bucle infinito— era
+específica de Qwen, donde competía con su canal *nativo*; Llama no tiene canal
+nativo que compita.
+
+**El `fallback_prosa` evita un arranque en frío mortal.** Con solo el 25.5 % de
+los rollouts emitiendo la línea del protocolo, `correccion` (peso 1.0) valdría
+0 en los 8 hermanos: varianza cero, **advantage cero, gradiente cero**. Medido
+sobre una traza real correcta: recompensa **+0.200 sin fallback contra +1.200
+con él**. Se lee la letra solo del cuerpo del `## Final Response`, nunca del
+razonamiento — ahí el patrón engancha con la enumeración de alternativas (§6).
+
+**El ancla se validó en vez de suponerse.** `Llama-3.1-8B-Instruct` acierta
+0.5038 en el pool contra 0.6361 del base de Qwen: trece puntos menos, y el
+ancla arrastra `π_θ` hacia `π_base` **incluidos sus errores**. Pero la premisa
+no es «el base acierta más» sino «está mejor calibrado», y eso se midió: el
+Instruct gana al init en los dos ejes (acc 0.5038 vs 0.3166, NLL 1.344 vs
+2.553). Anclar ahí está justificado.
+
+**Sin puertas de canarios, por decisión del usuario y con la base en el suelo.**
+Portados los arneses de NER al formato (`eval_ner_clinico.py`, `eval_nubes.py`,
+`canarios.sh` con `--response_format`), el init sigue dando DisTEMIST F1 0.0058
+con **2/30 JSON válidos** y NUBes 0.0000 con 21/26 ítems de oro real. No es
+formato: **este init no tiene generación abierta que proteger**. Es el patrón de
+`v7` llevado más lejos.
+
+### 7.2 La tabla de las cuatro corridas
+
+Accuracy, 11 conjuntos, mismo arnés en las cuatro columnas.
+
+```
+                    Qwen init    Qwen GRPO      Δ  │  Llama init   Llama GRPO      Δ
+original               0.8804       0.8861   +0.6  │     0.5370       0.5704   +3.3
+shuffle                0.8918       0.8820   −1.0  │     0.5492       0.5850   +3.6
+paraphrase             0.8788       0.8885   +1.0  │     0.5606       0.5826   +2.2
+noto                   0.6054       0.6827   +7.7  │     0.1440       0.1554   +1.1
+noto_distractor        0.8820       0.8755   −0.7  │     0.5679       0.6159   +4.8
+counterfactual         0.9316       0.9300   −0.2  │     0.6230       0.6678   +4.5
+medqa_es               0.8809       0.8607   −2.0  │     0.4736       0.5005   +2.7
+medbullets_es          0.7261       0.7652   +3.9  │     0.4609       0.4304   −3.1
+medxpertqa_es          0.4278       0.4333   +0.6  │     0.2440       0.2352   −0.9
+peru22                 0.8299       0.8346   +0.5  │     0.5121       0.5223   +1.0
+careqa                 0.8989       0.8998   +0.1  │     0.4523       0.4933   +4.1
+```
+
+**Corrección de §GRPO-6.** Allí se dio `noto` +9.3 comparando contra el 0.5899
+histórico de §34, que es de otra corrida. Contra la base medida con este mismo
+arnés (0.6054) la ganancia es **+7.7**. Sigue siendo el movimiento más grande
+de la tabla y el primero que el proyecto consigue en esa condición.
+
+**El `noto` de Llama no lo causó el RL.** 0.1554 final, pero el init ya venía en
+**0.1440**, por debajo del azar (0.20 con cinco opciones). Es una propiedad del
+SFT de Llama; el RL lo subió un poco.
+
+**Los dos runs se comportan al revés.** Qwen mejora en 6 de 11 con la ganancia
+concentrada en `noto`; Llama en 8 de 11 con subidas repartidas de 2 a 5 puntos.
+Coherente con el punto de partida: Qwen arrancaba cerca de su techo.
+**MedQA-es −2.0 es la mayor caída de Qwen**, y es su vara limpia principal.
+
+Calibración y conducta (`tools/calibracion.py`, comparable con el 0.693 del base):
+
+```
+NLL                 Qwen init    Qwen GRPO  │  Llama init   Llama GRPO
+original               1.5001       1.7858  │     6.1936       7.0130
+noto                   5.4269       4.9933  │    13.4961      12.5796
+
+finished                0.778        0.900  │      1.000        1.000
+noto                    0.234        0.644  │      0.998        1.000
+think p50                1714         1411  │        575          511
+```
+
+**El RL empeora la NLL en los dos modelos** salvo en `noto`. La ganancia sólida
+y consistente es **terminación**: Qwen 0.778 → 0.900, y en las condiciones donde
+casi nunca terminaba (`noto` 0.234, MedXpertQA 0.240) más que duplica. El init
+de Qwen tenía el think **censurado en 4096** en `noto` y `medxpertqa_es`: ahí no
+razonaba largo, no terminaba.
+
+### 7.3 UQ: la incertidumbre útil está en el muestreo
+
+Pipeline de `higia/shared/uq` (greedy + 4 semillas con baraja propia +
+elicitación forward-only), 1229 preguntas, 10 pasadas sin un solo error.
+
+| | Qwen GRPO | Llama GRPO |
+|---|---:|---:|
+| acc_greedy | 0.8714 | 0.5688 |
+| acc_majvote (4 barajas) | 0.8812 | 0.6111 |
+| elic_vs_text | **0.544** | **0.952** |
+| **SE_auroc** (entropía semántica) | **0.7352** | **0.7113** |
+| SE_ece | 0.0398 | 0.0407 |
+| GNLL_auroc | 0.6399 | **0.4562** |
+
+**Este es el resultado que cambia la lectura de §GRPO-6.** Allí se concluyó que
+la señal de incertidumbre no se reparó, con AUROC 0.504 sobre la confianza
+verbalizada. Sigue siendo cierto para esa señal — pero **la entropía semántica
+sí funciona en los dos modelos** (0.735 y 0.711, ECE 0.04), por encima del
+criterio de éxito de 0.65. La incertidumbre existe; no está en lo que el modelo
+declara, sino en el desacuerdo entre barajas. Cuesta K pasadas.
+
+**El G-NLL de Llama está por debajo del azar** (0.456): su logprob de la
+respuesta final apunta en contra de acertar. Coherente con su NLL de 7.01 —
+confiadamente equivocado de forma sistemática.
+
+**`elic_vs_text` separa a los dos brutalmente: 0.544 contra 0.952.** El Qwen de
+GRPO declara por texto la misma letra que elige por elicitación solo la mitad de
+las veces. Es la firma de «letra correcta, razonamiento que no compromete» que
+el proyecto ya había visto, medida limpia sobre 1229 preguntas.
+
+**El voto mayoritario gana al greedy en los dos** (+1.0 y +4.2). Como cada
+semilla lleva su baraja, eso mide sesgo posicional: Llama depende bastante del
+orden de las alternativas, Qwen apenas.
+
+### 7.4 El probe: el Qwen de GRPO piensa en inglés
+
+`probe_layerwise` sobre los pkl del greedy, 1229 preguntas por modelo.
+Tokens médicos en las capas intermedias, por logit lens:
+
+| | español | inglés | chino |
+|---|---:|---:|---:|
+| Qwen GRPO | 21.8 % | **74.1 %** | 4.1 % |
+| Llama GRPO | **92.0 %** | 6.6 % | 1.4 % |
+
+Confirma por vía mecanicista lo que el arnés veía en superficie: el Qwen genera
+en inglés el 99.9 % de las veces sin prefill, y **también piensa en inglés**. El
+español que mostró durante el entrenamiento era el prefill (§GRPO-6.3).
+
+El veredicto se fija muy pronto en ambos (~3 % de la profundidad), pero en Qwen
+solo 152/1229 preguntas (12 %) muestran algún cambio entre capas, contra
+530/1229 (43 %) en Llama: el Qwen decide de entrada y no se mueve.
+
+Las columnas `out_lang_*` del CSV salen vacías — el detector fastText se
+desactivó a propósito para no descargar un modelo externo, y `compute_uq.py` no
+lo usa. El dato de idioma válido es el interno.
+
+### 7.5 Seis defectos encontrados, todos en código preexistente
+
+Ninguno era del run de Llama; todos afectaban también a Qwen.
+
+1. **Carrera entre ranks en `on_save`.** Los 8 ranks leían el
+   `generation_config.json` que solo escribe el rank 0: el smoke murió con
+   `JSONDecodeError` sobre un fichero a medio escribir. Con Qwen no saltaba
+   porque sus 4 shards de 19 GB tardan más en escribirse. Arreglado: solo rank 0
+   inspecciona, y con `try/except` — una comprobación de higiene no puede tumbar
+   un run de 30 h.
+2. **Dos patrones muertos en `letra_de`.** `norm()` sustituye los paréntesis por
+   espacios *antes* de aplicar `\(([a-e])\)` y `\b([a-e])\)`, así que no podían
+   disparar nunca. Aplicados sobre el texto crudo, medido sobre 1228 respuestas
+   reales: la recuperación sube del **68.9 % al 80.2 %**, y de las 139
+   recuperaciones nuevas **108 son correctas (78 %)**. Eran 11 puntos de señal
+   de corrección que el run tiraba.
+3. **`CANARIOS=""` no desactivaba las puertas.** `${X:-def}` sustituye el
+   default también cuando la variable está *vacía*; hace falta `${X-def}`. El
+   launcher tomó la línea base igualmente y gastó GPU en un fichero que nadie
+   iba a leer.
+4. **La guarda de EOS estaba atada a los ids de Qwen** `(248044, 248046)` y
+   habría abortado cualquier Llama sano. Ahora se derivan del tokenizer.
+5. **`eval_grpo.sh` tenía los prompts fijos a `preguntas_*`** (ChatML de Qwen) y
+   no pasaba `--response_format`. Con Llama **no habría fallado: habría medido
+   mal**, que es peor. Parametrizado con `PREFIJO` y `RESPONSE_FORMAT`.
+6. **La sección de análisis de `eval_grpo.sh` nunca corría** (§GRPO-6.5), ya
+   corregida.
+
+Y dos de operación que costaron horas: `/` se llenó **dos veces** cortando la
+evaluación justo al terminar el entrenamiento (la guarda de §32 hizo su trabajo
+las dos), y los `VLLM::EngineCore` **sobreviven a sus procesos padre**,
+reteniendo 75 GB por GPU y haciendo fallar la carga siguiente con un mensaje
+engañoso sobre memoria libre. El bucle de espera por liberación de GPU está
+ahora en el script de evaluación.
+
+### 7.6 Publicación
+
+Diez repos **privados** en HuggingFace (`nsumonte/`): los dos modelos de GRPO,
+cuatro SFT relevantes (`control`, `v9-destilado`, `wiseft-d03`, `v7` como
+resultado negativo documentado), tres datasets (variantes de EUNACOM con su
+revisión clínica, pool de GRPO, benchmarks traducidos) y las mediciones
+completas con la documentación.
+
+Cada ficha lleva los números medidos **y** las limitaciones: que la ventaja de
+`control` en CareQA es compatible con memorización, que un profesor 2.5 puntos
+mejor produjo un alumno peor, que la ventaja estructural de `d03` no existe como
+capacidad, y que `v7` perdió dos tercios de su extracción abierta sin que el
+accuracy lo detectara.
+
+Pendiente antes de hacer público cualquier dataset: las licencias de EUNACOM,
+HEAD-QA, PeruMedQA, MedQA, MedXpertQA y UltraMedical.
+
+---
+
+## GRPO-8. Modelos externos de referencia: `noto` no es un problema nuestro
+
+Con el cómputo restringido a generación, se evaluaron **15 modelos externos**
+sobre 10 de nuestros conjuntos, para convertir «nuestros modelos se hunden en
+`noto`» en una afirmación sobre el campo o descartarla.
+
+### 8.1 Pareados en tamaño, a propósito
+
+Nuestros modelos son de 8-9B. Compararlos contra un 70B confundiría **tamaño**
+con todo lo demás, así que el techo se puso en **32B**. Cuatro de los médicos
+son 8B exactos sobre Llama-3.1 —la misma base que nuestro Llama—, o sea mismo
+tamaño, misma arquitectura y distinto dato médico.
+
+| grupo | modelos |
+|---|---|
+| médicos | MedGemma-27B, HuatuoGPT-o1-8B, OpenBioLLM-8B, Med42-8B, BioMistral-7B, Lingshu-7B, Meditron-7B |
+| generales | Qwen3.8-27B, Qwen2.5-32B, Qwen2.5-14B, Mistral-Small-24B, Phi-4, Gemma-2-27B, Llama-3.1-8B-Instruct |
+| español | Salamandra-7B-instruct |
+
+**No hay frontera por API**: sin clave de OpenRouter no entran GPT, Claude ni
+Gemini. Es el hueco que separa «todos los modelos abiertos ≤32B se hunden» de
+«todos los modelos se hunden».
+
+### 8.2 El resultado
+
+```
+         modelo           orig    noto   notoD   Δnoto     medqa  mxpert
+general  qwen27b        0.9056  0.6672  0.9040  -0.238    0.9299  0.5700
+NUESTRO  Qwen GRPO      0.8861  0.6827  0.8755  -0.203    0.8607  0.4333
+NUESTRO  Qwen base      0.8804  0.6054  0.8820  -0.275    0.8809  0.4278
+médico   medgemma27     0.8397  0.2661  0.8600  -0.574    0.7695  0.3611
+general  mistral24      0.7925  0.2880  0.7958  -0.504    0.6638  0.3074
+general  qwen25_32      0.7722  0.3222  0.7608  -0.450    0.6033  0.2560
+general  phi4           0.7632  0.2083  0.7933  -0.555    0.6388  0.2834
+general  qwen25_14      0.7136  0.2335  0.7258  -0.480    0.5521  0.2221
+general  gemma2_27      0.6916  0.1334  0.7290  -0.558    0.5533  0.2615
+médico   huatuo8        0.6233  0.1587  0.6542  -0.465    0.5994  0.2637
+médico   lingshu7       0.5891  0.1635  0.6046  -0.426    0.4784  0.2571
+NUESTRO  Llama GRPO     0.5704  0.1554  0.6159  -0.415    0.5005  0.2352
+NUESTRO  Llama init     0.5370  0.1440  0.5679  -0.393    0.4736  0.2440
+médico   med42_8        0.5216  0.1277  0.5525  -0.394    0.4361  0.2199
+general  llama31_8      0.5142  0.1497  0.5460  -0.365    0.4428  0.2101
+español  salamandra7i   0.4345  0.2482  0.4255  -0.186    0.3055  0.2133
+médico   openbio8       0.4011  0.1896  0.4011  -0.212    0.3189  0.2144
+médico   biomistral7    0.2775  0.1367  0.2799  -0.141    0.2824  0.1991
+médico†  meditron7      0.1823  0.1570  0.1774  -0.025        --      --
+```
+
+**`noto` hunde a los 19 modelos.** Los únicos con Δ pequeño son los que ya
+estaban cerca del azar en `original` (BioMistral −0.141, OpenBioLLM −0.212,
+Meditron −0.025): no resisten, es que no tenían nada que perder.
+
+**Es un déficit específico, no fragilidad genérica ante perturbaciones.**
+`shuffle` y `paraphrase` no mueven a nadie (±1 punto en los 19) y
+`noto_distractor` —que añade NOTA como distractor dejando la correcta en la
+lista— mantiene el nivel de `original` en todos. Solo se rompe cuando la
+respuesta verdadera **deja de estar**.
+
+**El podio absoluto en `noto` es nuestro y del profesor**: Qwen GRPO 0.683,
+Qwen3.8-27B 0.667, Qwen base 0.605. El cuarto es MedGemma con **0.266**: un
+abismo de 34 puntos. Y el GRPO tiene la **menor caída relativa de toda la
+tabla** entre los modelos competentes (−0.203).
+
+**El entrenamiento médico específico no ayuda, y a veces estorba.** A 8B:
+HuatuoGPT-o1 0.623, nuestro Llama GRPO 0.570, Med42 0.522, el Llama-3.1-Instruct
+**genérico** 0.514, OpenBioLLM 0.401. OpenBioLLM y BioMistral, ambos médicos,
+quedan **por debajo del genérico del que parten**.
+
+### 8.3 Cuatro trampas de método, todas silenciosas
+
+Ninguna habría fallado con un error visible; las cuatro habrían producido
+números plausibles y falsos.
+
+1. **`max_logprobs`.** La elicitación pide tantas logprobs como ids de letra
+   reconoce el tokenizer. Qwen y Llama dan ≤20; **BioMistral da 21** y vLLM lo
+   rechaza con `VLLMValidationError`. El motor murió, el proceso padre se quedó
+   en `do_wait`: **2 h 12 de GPUs a cero** con el log congelado. Ahora
+   `max_logprobs = max(20, len(IDS)+5)`, derivado del tokenizer.
+2. **Modelos instruct sin `chat_template` publicada.** `OpenBioLLM-8B` es
+   Llama-3-8B-Instruct con ajuste médico y su README documenta ese formato, pero
+   su repo no incluye la plantilla; `Mistral-Small-24B` la publica vía
+   mistral-common. Tratarlos como base habría hundido su número por formato.
+   Se les presta la plantilla correcta y **queda registrado de dónde sale**.
+3. **`Meditron-7B` escribió 10 ficheros VACÍOS** y el recuento los dio por
+   completos. Su contexto es 2048 (es Llama-2) y el arnés pedía 2419: vLLM
+   rechazó el modelo y los 8 shards escribieron ceros. Es la §32 otra vez. Con
+   `max_new 1400` corre, pero **las viñetas de MedQA y MedXpertQA no le caben**:
+   esas celdas quedan sin medir, no en cero.
+4. **Comentarios dentro de la cadena `MODELOS`** del script: el `for` los partió
+   en palabras y trató «tu», «con», «los» como modelos. Ruido inofensivo que
+   enmascara fallos reales.
+
+Y una guarda nueva en la cola: si un conjunto pasa de **90 min**, mata los
+shards, libera las GPUs y sigue con el siguiente. Es lo que convierte un cuelgue
+silencioso en uno ruidoso.
+
+### 8.4 Qué cambia para el paper
+
+El hallazgo de `noto` deja de ser una observación sobre cinco checkpoints de un
+laboratorio y pasa a ser una **propiedad medida sobre 19 modelos de 7 familias**,
+incluidos los médicos de referencia del área. Y el resultado del RL se lee
+distinto: no es que nuestro modelo sea bueno eliminando en abstracto, es que
+**es el que menos se rompe** cuando la respuesta correcta desaparece de la lista.
+
+Sigue faltando, y no lo arregla el cómputo: los frontera por API, y el
+**baseline humano**. Si los médicos también caen 30-50 puntos en `noto`, el
+hallazgo es sobre el formato de pregunta; si no caen, es sobre los modelos.
