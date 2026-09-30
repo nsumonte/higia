@@ -196,6 +196,10 @@ def main():
     ap.add_argument("--gpu_util", type=float, default=0.85)
     ap.add_argument("--n", type=int, default=0)
     ap.add_argument("--shard", default="")
+    ap.add_argument("--plantilla_de", default="",
+                    help="repo del que tomar el chat_template cuando el propio "
+                         "modelo no publica uno (p.ej. OpenBioLLM, que es un "
+                         "fine-tune de Llama-3 sin plantilla en el repo)")
     ap.add_argument("--think_budget", type=int, default=0,
                     help="0 = libre. >0 fuerza el cierre de </think> a los N "
                          "tokens (mecanismo de la Parte 1). SIN esto la "
@@ -221,7 +225,18 @@ def main():
             raise SystemExit(f"✗ dataset desconocido: {d}")
 
     tok = AutoTokenizer.from_pretrained(args.repo, token=os.environ.get("HF_TOKEN"))
-    tmpl = Template(tok.chat_template)
+    ct = tok.chat_template
+    if args.plantilla_de or not isinstance(ct, str):
+        # algunos repos no publican chat_template (queda en None) o lo dejan en
+        # el formato antiguo de lista; Jinja no compila ninguno de los dos.
+        if not args.plantilla_de:
+            raise SystemExit(f"✗ {args.repo} no publica chat_template usable "
+                             f"({type(ct).__name__}); pasa --plantilla_de")
+        prestado = AutoTokenizer.from_pretrained(
+            args.plantilla_de, token=os.environ.get("HF_TOKEN"))
+        ct = prestado.chat_template
+        print(f">>> plantilla prestada de {args.plantilla_de}", flush=True)
+    tmpl = Template(ct)
 
     # se prepara TODO antes de cargar el motor, para dimensionar max_model_len
     # una sola vez sobre el prompt mas largo de todos los datasets
@@ -248,6 +263,21 @@ def main():
 
     mml = mx + (args.think_budget + args.respuesta_max
                 if args.think_budget else args.max_new) + 64
+    from transformers import AutoConfig
+    cfg = AutoConfig.from_pretrained(args.repo, token=os.environ.get("HF_TOKEN"))
+    tope = getattr(cfg, "max_position_embeddings", 0) or 0
+    if tope and mml > tope:
+        # limite duro de la arquitectura: se recorta el presupuesto de salida,
+        # nunca el prompt. Queda registrado para poder informarlo.
+        print(f">>> AVISO: max_model_len {mml} > max_position_embeddings {tope}"
+              f"; se recorta a {tope} (salida disponible: {tope - mx - 64} tok)",
+              flush=True)
+        mml = tope
+        disp = tope - mx - 64
+        if args.think_budget:
+            args.respuesta_max = min(args.respuesta_max, disp - args.think_budget)
+        else:
+            args.max_new = min(args.max_new, disp)
     print(f">>> prompt max={mx} -> max_model_len={mml}", flush=True)
     llm = LLM(model=args.repo, tensor_parallel_size=1,
               gpu_memory_utilization=args.gpu_util, max_model_len=mml,

@@ -1323,12 +1323,57 @@ respuesta final en un solo pase.
   de Qwen; **todos sus derivados por SFT caen a 0.51-0.57**. El SFT destruye la
   señal barata. Y `llama_grpo` queda **por debajo del azar** (0.456): su logprob
   apunta en contra de acertar.
-- **`qwen_grpo` tiene el mejor SE ECE de los 21** (0.0398) y el mejor GNLL AUROC
-  de los no-base (0.6399), pero su SE AUROC (0.735) no es el mejor.
+- **`qwen_grpo` tiene el mejor SE ECE de los 21 de esta tabla** (0.0398) y el
+  mejor GNLL AUROC de los no-base (0.6399), pero su SE AUROC (0.735) no es el
+  mejor. **Cuidado con esa lectura**: la tabla mezcla dos protocolos (K=10 en la
+  tanda de 2025, K=4 en los de GRPO), así que «el mejor de los 21» no es una
+  comparación limpia. La comparación pareada está en A.1-bis y dice lo contrario
+  en ECE.
 - **`elic/texto` separa mucho**: `llama_grpo` 0.952 contra `qwen_grpo` 0.544.
   `salamandra_BASE` da 0.034 — no declara su respuesta en el texto casi nunca.
 - **El voto mayoritario gana al greedy en los 21**, y el hueco mide sesgo
   posicional: 3,8 puntos en el base de Qwen contra 13,1 en el corpus grande.
+
+### A.1-bis La única comparación pareada: `control` → `qwen_grpo`
+
+Las filas de A.1 no son directamente comparables entre tandas. Para medir qué
+hizo GRPO hay que correr el **punto de partida exacto** bajo el **mismo
+protocolo**. Eso es lo que se hizo el 29-sep-2026: 10 h 19 min de cómputo sobre
+`/data/higia_train/vllm/control` —el modelo del que arranca `grpo_control_r1c`—
+con los mismos K=4 barajados, la misma elicitación forward-only y el mismo
+`compute_uq.py`.
+
+| métrica | `control` (init) | `qwen_grpo` | Δ |
+|---|---:|---:|---:|
+| accuracy greedy | 0.8706 | 0.8714 | **+0.0008** |
+| accuracy majvote | 0.8804 | 0.8812 | +0.0008 |
+| elicitada vs. texto | 0.483 | 0.544 | **+0.061** |
+| SE AUROC | 0.7105 | 0.7352 | **+0.0247** |
+| SE ECE | **0.0204** | 0.0398 | **−0.0194** (empeora) |
+| SE Brier | 0.0991 | 0.0998 | −0.0007 |
+| GNLL AUROC | 0.659 | 0.6399 | −0.019 |
+| GNLL ECE | 0.4181 | 0.3639 | +0.054 |
+| GNLL Brier | 0.3052 | 0.2664 | +0.039 |
+
+**Lo que dice, sin adornos:**
+
+1. **GRPO no movió el accuracy**: +0.08 puntos sobre 1229 preguntas. Con esa n,
+   está dentro del ruido de una sola pregunta. Quien espere que GRPO suba el
+   accuracy sobre EUNACOM, aquí no lo encuentra.
+2. **Sí movió la coherencia interna**: `elic/texto` sube 6,1 puntos. El modelo
+   declara en su texto la misma letra que elige al ser elicitado con más
+   frecuencia. Es el efecto más grande de toda la tabla, y es exactamente lo que
+   la recompensa de formato premia.
+3. **La discriminación de la entropía semántica mejora** (+0.025 AUROC) **pero su
+   calibración empeora casi al doble de error** (0.0204 → 0.0398). GRPO hace al
+   modelo mejor ordenando qué preguntas va a fallar y peor diciendo *cuánto*
+   confía. Los dos números apuntan en direcciones opuestas y conviene reportarlos
+   juntos.
+4. **GNLL se mueve poco y de forma mixta**: pierde AUROC, gana ECE y Brier.
+
+No existe la fila pareada equivalente para Llama: su init sí tiene UQ público
+(`nsumonte/higia-uq-llama_v2`) pero bajo K=10, no K=4. Esa comparación **no se
+hizo** y no debe deducirse restando filas de A.1.
 
 ## A.2 Calibración sobre EUNACOM, con 5 barajados
 
@@ -1477,6 +1522,67 @@ esa fila no ordena y no debe usarse para comparar.
    generadas desde los propios abstracts que entraron al corpus— el modelo va
    **peor** que el base (0.8517 contra 0.8602). Es lo que justificó sacar PubMed
    del corpus v9.
+
+### A.6-bis Los nueve modelos externos en generación abierta (30-sep-2026)
+
+La tabla anterior compara **nuestros** modelos entre sí. Esta pregunta otra cosa:
+¿el daño en extracción que vimos en `v7` aparece también en los médicos que
+publican otros laboratorios? Se miden cinco médicos abiertos de 7-8B, **su base
+común** `Llama-3.1-8B-Instruct`, MedGemma-27B y los dos de GRPO. 250 documentos
+por conjunto de NER, 1500 frases de NUBes, generación libre y greedy.
+
+| modelo | qué es | DisTEMIST | SympTEMIST | DrugTEMIST | NUBes | JSON válido |
+|---|---|---:|---:|---:|---:|---:|
+| `llama31_8` | base común de los médicos de 8B | 0.1763 | 0.2199 | 0.5161 | 0.3735 | 0.719 |
+| `openbio8` | médico 8B | 0.0752 | 0.1047 | 0.1385 | 0.0045 | 0.957 |
+| `med42_8` | médico 8B | **0.3318** | 0.2684 | **0.7539** | 0.3371 | 0.955 |
+| `huatuo8` | médico 8B | 0.2615 | **0.2829** | 0.7350 | 0.3017 | 0.981 |
+| `biomistral7` | médico 7B | 0.0057 | 0.0439 | 0.0776 | 0.0012 | 0.119 |
+| `lingshu7` | médico 7B | 0.2059 | 0.2417 | 0.6545 | 0.2572 | 0.925 |
+| `medgemma27` | médico 27B | **0.3858** | **0.3552** | **0.7962** | 0.3586 | 0.996 |
+| `llama_grpo` | NUESTRO, tras GRPO | 0.0595 | 0.0810 | 0.0708 | 0.0950 | 0.354 |
+| `qwen_grpo` | NUESTRO, tras GRPO | 0.1065 | 0.2080 | 0.3666 | **0.6035** | 0.970 |
+
+**Lo que contesta, y lo que refuta:**
+
+1. **La hipótesis fuerte queda refutada.** `openbio8`, `med42_8` y `huatuo8`
+   parten los tres de Llama-3-8B-Instruct. Si los tres hubieran perdido
+   extracción respecto a su base, tendríamos una réplica en tres laboratorios
+   independientes. **No ocurre**: med42 mejora en los tres conjuntos (+0.156,
+   +0.049, +0.238) y huatuo también (+0.085, +0.063, +0.219). Solo `openbio8`
+   se hunde (−0.101, −0.115, −0.378).
+2. **Lo que queda en pie es la versión útil**: *algunas* recetas de entrenamiento
+   médico destruyen la extracción, y **el accuracy en opción múltiple no lo
+   delata**. Eso sigue justificando los canarios de generación abierta.
+3. **F1 bajo no es una sola cosa.** `openbio8` y `biomistral7` puntúan parecido y
+   fallan de forma opuesta: openbio **formatea bien** (JSON 0.91-0.99) y **se
+   abstiene** —devuelve `[]` en 151/250 de DisTEMIST y 204/250 de DrugTEMIST,
+   predice 1 217 menciones donde el oro tiene 6 787—, mientras biomistral **no
+   llega a formatear** (JSON 0.119) y su F1 mide terminación, no extracción. **La
+   fila de biomistral no es comparable con las demás.**
+4. **Ojo con los Δ sobre la base.** `llama31_8` tiene solo 0.416 de JSON válido en
+   DisTEMIST: parte de la ventaja de med42 y huatuo es que **formatean mejor**, no
+   solo que extraen mejor. Los Δ mezclan las dos cosas.
+5. **`qwen_grpo` gana NUBes por margen amplio** (0.6035 contra 0.3586 del mejor
+   externo) y pierde claramente en los tres NER. NUBes es negación e
+   incertidumbre, no extracción de entidades: es la tarea más cercana a lo que
+   GRPO premió.
+6. **`llama_grpo` está roto en generación abierta**: 0.354 de JSON válido. Es el
+   mismo defecto de formato que documenta §GRPO-7.
+
+**Dos filas hubo que rehacerlas.** En la primera tanda `openbio8` salió con 0
+registros en los cuatro conjuntos y `med42_8` con 0 en los tres de NER. **No era
+comportamiento de los modelos, era el arnés**: openbio no publica `chat_template`
+(viene en `None`, y `jinja2.Template(None)` aborta) y med42 tiene
+`max_position_embeddings=8192` contra los 10 992 que pedía el script. Se corrigió
+prestándole a openbio la plantilla de **Llama-3** —no la de 3.1, que inyecta un
+bloque `system` con fecha y colapsa su salida a JSON vacío— y recortando el
+presupuesto de **salida**, nunca el prompt. Detalle en la ficha del repo
+`nsumonte/higia-generacion-abierta`.
+
+**Regla que esto confirma:** una celda `--` es **sin medir**, nunca un cero. Las
+dos filas caídas llegaron a publicarse con «JSON válido 0.000» y «0.216», que se
+leen como rendimiento del modelo y no lo eran.
 
 ## A.7 Dónde está cada cosa
 

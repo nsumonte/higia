@@ -132,6 +132,9 @@ def main():
     ap.add_argument("--gpu_util", type=float, default=0.85)
     ap.add_argument("--n", type=int, default=0)
     ap.add_argument("--shard", default="")
+    ap.add_argument("--plantilla_de", default="",
+                    help="repo del que tomar el chat_template cuando el propio "
+                         "modelo no publica uno (p.ej. OpenBioLLM)")
     ap.add_argument("--variante", type=int, default=1, choices=(1, 2, 3),
                     help="redaccion del prompt. Sustituye a la semilla: la "
                          "generacion es greedy y no varia, pero el orden entre "
@@ -157,7 +160,15 @@ def main():
           f"{n_vac} sin anotacion (distractores)", flush=True)
 
     tok = AutoTokenizer.from_pretrained(args.repo, token=os.environ.get("HF_TOKEN"))
-    tmpl = Template(tok.chat_template)
+    ct = tok.chat_template
+    if args.plantilla_de or not isinstance(ct, str):
+        if not args.plantilla_de:
+            raise SystemExit(f"✗ {args.repo} no publica chat_template usable "
+                             f"({type(ct).__name__}); pasa --plantilla_de")
+        ct = AutoTokenizer.from_pretrained(
+            args.plantilla_de, token=os.environ.get("HF_TOKEN")).chat_template
+        print(f">>> plantilla prestada de {args.plantilla_de}", flush=True)
+    tmpl = Template(ct)
     prompts = [tmpl.render(
         messages=[{"role": "user",
                    "content": VARIANTES[args.variante].format(frase=it["frase"])}],
@@ -165,6 +176,15 @@ def main():
         add_generation_prompt=True) for it in items]
     mx = max(len(tok(p, add_special_tokens=False).input_ids) for p in prompts)
     mml = mx + args.max_new + 64
+    from transformers import AutoConfig
+    _cfg = AutoConfig.from_pretrained(args.repo, token=os.environ.get("HF_TOKEN"))
+    _tope = getattr(_cfg, "max_position_embeddings", 0) or 0
+    if _tope and mml > _tope:
+        # limite duro de la arquitectura: se recorta la SALIDA, nunca el prompt
+        args.max_new = min(args.max_new, _tope - mx - 64)
+        mml = _tope
+        print(f">>> AVISO: recortado a max_position_embeddings={_tope}; "
+              f"salida disponible {args.max_new} tok", flush=True)
     print(f">>> prompt max={mx} -> max_model_len={mml}", flush=True)
 
     llm = LLM(model=args.repo, tensor_parallel_size=1,

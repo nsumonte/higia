@@ -1283,3 +1283,108 @@ distinto: no es que nuestro modelo sea bueno eliminando en abstracto, es que
 Sigue faltando, y no lo arregla el cómputo: los frontera por API, y el
 **baseline humano**. Si los médicos también caen 30-50 puntos en `noto`, el
 hallazgo es sobre el formato de pregunta; si no caen, es sobre los modelos.
+
+---
+
+## §GRPO-9 — Generación abierta en nueve modelos: la hipótesis fuerte se cae (30-sep-2026)
+
+La tanda de generación abierta (`FIN_ABIERTA`, 01:14 del 30-sep) cerró con **dos
+filas que no eran resultados**: `openbio8` con 0 registros en los cuatro
+conjuntos y `med42_8` con 0 en los tres de NER. La tabla se publicó con esas
+celdas en `--` pero con «JSON válido 0.000» y «0.216» al lado, que **se leen como
+rendimiento del modelo**. No lo eran. Ambas se rehicieron.
+
+### 9.1 Las dos causas, ninguna del modelo
+
+1. **`openbio8` no publica `chat_template`.** El campo viene en `None` y
+   `jinja2.Template(None)` aborta con `TypeError: Can't compile non template
+   nodes`. Los 7 shards murieron antes de cargar el motor.
+
+   La primera reparación —prestarle la plantilla de `Llama-3.1-8B-Instruct`— **no
+   sirvió**: en el humo de 3 documentos devolvió JSON vacío en los tres, 13-21
+   tokens. La razón está en el render: la plantilla de 3.1 antepone un bloque
+   `system` con `Cutting Knowledge Date / Today Date` que la de Llama-3 **no
+   tiene**, y OpenBioLLM (que es Llama-**3**) nunca lo vio en entrenamiento. Con
+   la plantilla correcta —tomada del espejo abierto `NousResearch/Meta-Llama-3-8B-Instruct`,
+   porque el repo de Meta está cerrado con 403— el humo pasó a extraer.
+
+2. **`med42_8` tiene `max_position_embeddings=8192`** y el arnés pedía 10 992
+   (`prompt máx + max_new 8192 + 64`). vLLM rechaza la configuración en
+   `ModelConfig` y el proceso muere. Corría NUBes y no los NER **porque las
+   frases de NUBes son cortas** y ahí sí cabía.
+
+`openbio8` compartía el techo de 8192; nunca se vio porque reventaba antes.
+
+**Parche en los dos evaluadores** (`eval_ner_clinico.py`, `eval_nubes.py`), ambos
+aditivos y sin tocar la ruta de los 7 modelos ya medidos:
+- `--plantilla_de <repo>`: toma el `chat_template` de otro repo. Si el propio no
+  es una cadena y no se pasa el flag, **aborta con mensaje**, no sigue callando.
+- tope automático por `max_position_embeddings`: recorta el presupuesto de
+  **salida**, nunca el prompt, e imprime el aviso con los tokens que quedan.
+
+### 9.2 La tabla completa, 9/9 medidos
+
+| modelo | qué es | DisTEMIST | SympTEMIST | DrugTEMIST | NUBes | JSON válido |
+|---|---|---:|---:|---:|---:|---:|
+| `llama31_8` | base común de los médicos de 8B | 0.1763 | 0.2199 | 0.5161 | 0.3735 | 0.719 |
+| `openbio8` | médico 8B | 0.0752 | 0.1047 | 0.1385 | 0.0045 | 0.957 |
+| `med42_8` | médico 8B | **0.3318** | 0.2684 | **0.7539** | 0.3371 | 0.955 |
+| `huatuo8` | médico 8B | 0.2615 | **0.2829** | 0.7350 | 0.3017 | 0.981 |
+| `biomistral7` | médico 7B | 0.0057 | 0.0439 | 0.0776 | 0.0012 | 0.119 |
+| `lingshu7` | médico 7B | 0.2059 | 0.2417 | 0.6545 | 0.2572 | 0.925 |
+| `medgemma27` | médico 27B | **0.3858** | **0.3552** | **0.7962** | 0.3586 | 0.996 |
+| `llama_grpo` | NUESTRO, tras GRPO | 0.0595 | 0.0810 | 0.0708 | 0.0950 | 0.354 |
+| `qwen_grpo` | NUESTRO, tras GRPO | 0.1065 | 0.2080 | 0.3666 | **0.6035** | 0.970 |
+
+### 9.3 El resultado cambia una conclusión que ya había escrito
+
+Con las dos filas caídas yo había reportado que *«el entrenamiento médico
+específico no ayuda y a veces perjudica: OpenBioLLM y BioMistral caen por debajo
+del Llama genérico del que parten»*. **Con med42 medido, eso no se sostiene como
+regla.**
+
+Los tres médicos de 8B parten de la misma base. Δ sobre `llama31_8`:
+
+| modelo | Δ DisTEMIST | Δ SympTEMIST | Δ DrugTEMIST |
+|---|---:|---:|---:|
+| `med42_8` | **+0.156** | +0.049 | **+0.238** |
+| `huatuo8` | **+0.085** | +0.063 | **+0.219** |
+| `openbio8` | −0.101 | −0.115 | **−0.378** |
+
+**Dos ganan y uno pierde.** No hay réplica en tres laboratorios. La hipótesis
+fuerte —«entrenar en medicina daña la extracción»— **queda refutada en esta
+medición**. Lo que queda, que es lo que de verdad necesitábamos, es la versión
+débil: *algunas* recetas destruyen la extracción y **el accuracy en opción
+múltiple no lo delata**. Los canarios de generación abierta siguen justificados;
+el argumento de que el daño es universal, no.
+
+**Matiz que no hay que callar:** `llama31_8` tiene solo **0.416** de JSON válido
+en DisTEMIST y 0.652 en DrugTEMIST. Parte de la ventaja de med42 y huatuo sobre
+su base es que **formatean mejor**, no solo que extraen mejor. Esos Δ mezclan las
+dos cosas.
+
+### 9.4 F1 bajo no es una sola cosa
+
+`openbio8` y `biomistral7` puntúan parecido y fallan de forma **opuesta**:
+
+| | JSON válido | predicción vacía | menciones predichas vs. oro |
+|---|---:|---:|---|
+| `openbio8` · DisTEMIST | 0.908 | 151/250 | 1 217 vs. 6 787 |
+| `openbio8` · DrugTEMIST | 0.988 | 204/250 | 887 vs. 1 380 |
+| `biomistral7` · DisTEMIST | **0.119** | — | — |
+
+- `openbio8` **formatea bien y se abstiene**: fallo de recall.
+- `biomistral7` **no llega a formatear**: su F1 mide terminación. **Su fila no es
+  comparable con las demás** y no debe entrar en ningún promedio.
+
+### 9.5 Lo que esto deja como norma
+
+Ya estaba escrito y esta vez lo incumplí yo mismo al publicar: **una celda `--`
+es SIN MEDIR, nunca un cero, y las columnas auxiliares tienen que respetar la
+misma regla.** Un «JSON válido 0.000» junto a cuatro `--` afirma algo sobre el
+modelo que nadie midió. `tools/tabla_abierta.py` ahora imprime `--` también en
+esa columna cuando no hay registros, y saca debajo el recuento de documentos por
+celda para que un cero silencioso no pueda volver a pasar por resultado.
+
+Subido a `nsumonte/higia-generacion-abierta` (privado) con las 36 generaciones,
+la tabla y la ficha corregida.
