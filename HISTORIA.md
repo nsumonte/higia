@@ -265,7 +265,7 @@ y 3 épocas,
 
 | modelo | acc(elicit) | finished | acuerdo elic/texto |
 |---|---:|---:|---:|
-| base `Qwen/Qwen3.5-9B` | **0.8836** | 0.735 | 0.931 |
+| base `Qwen/Qwen3.5-9B` | **0.8259** | 0.735 | 0.931 |
 | `top25_3ep_native` (8 de 32 capas) | 0.8153 | 0.995 | 0.982 |
 | `full_3ep_native` (32 capas) | **0.7836** | 1.000 | 0.995 |
 
@@ -714,7 +714,7 @@ apareado sigue siendo válido.
 
 ```
               original  shuffle  paraphrase    noto  noto_distr  counterfact
-base            0.8771   0.8836      0.8836  0.5924      0.8861       0.9259
+base            0.8259   0.8324   0.8324   0.5412   0.8349   0.8747
 control         0.8796   0.8820      0.8836  0.5899      0.8877       0.9259
 d03             0.8682   0.8698      0.8633  0.5826      0.8747       0.9202
 v7              0.8625   0.8723      0.8666  0.5614      0.8739       0.9235
@@ -753,7 +753,7 @@ entrenamiento. Se probaron las dos direcciones:
 
 | | base | v9 (SFT) | **d03** |
 |---|---:|---:|---:|
-| EUNACOM | **0.8804** | 0.8631 | 0.8701 |
+| EUNACOM | 0.8259 | 0.8631 | 0.8701 |
 | terminación | 0.780 | 0.945 | **0.969** |
 | idioma español | 0 % | 99,6 % | **99,1 %** |
 | CasiMedicos-Arg (F1) | 0.8026 | 0.7928 | **0.8185** |
@@ -1012,7 +1012,7 @@ patrón engancha con la enumeración de alternativas (§6.4).
 ### 9.6 Resultados
 
 ```
-                    Qwen init    Qwen GRPO      Δ  │  Llama init   Llama GRPO      Δ
+                    Qwen control    Qwen GRPO      Δ  │  Llama control-init   Llama GRPO      Δ
 original               0.8804       0.8861   +0.6  │     0.5370       0.5704   +3.3
 shuffle                0.8918       0.8820   −1.0  │     0.5492       0.5850   +3.6
 paraphrase             0.8788       0.8885   +1.0  │     0.5606       0.5826   +2.2
@@ -1103,7 +1103,7 @@ Llama-3.1, la misma base que nuestro modelo Llama.
          modelo           orig    shuf    para    noto   notoD   cfact   medqa  mxpert    Δnoto
 general  qwen27b        0.9056  0.9081  0.9097  0.6672  0.9040  0.9528  0.9299  0.5700   -0.238
 NUESTRO  Qwen GRPO      0.8861  0.8820  0.8885  0.6827  0.8755  0.9300  0.8607  0.4333   -0.203
-NUESTRO  Qwen base      0.8804  0.8918  0.8788  0.6054  0.8820  0.9316  0.8809  0.4278   -0.275
+NUESTRO  Qwen control      0.8804  0.8918  0.8788  0.6054  0.8820  0.9316  0.8809  0.4278   -0.275
 médico   medgemma27     0.8397  0.8324  0.8389  0.2661  0.8600  0.8917  0.7695  0.3611   -0.574
 general  mistral24      0.7925  0.7893  0.7901  0.2880  0.7958  0.8493  0.6638  0.3074   -0.504
 general  qwen25_32      0.7722  0.7551  0.7608  0.3222  0.7608  0.8493  0.6033  0.2560   -0.450
