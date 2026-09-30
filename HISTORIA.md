@@ -17,9 +17,11 @@ inferencia y no medición, se dice.
 > noto_distractor 0.8349 · counterfactual 0.8747**. El resto de las métricas del
 > base (NLL 0.6934, ECE, AUROC de A.1, `incorpus`, generación abierta) **se
 > mantiene**: el mal etiquetado afectaba a la accuracy sobre las variantes, no a
-> la calibración. Los conjuntos traducidos (peru22, medqa_es, medbullets_es,
-> medxpertqa_es) quedan **sin medir** para el base genuino. Las consecuencias
-> interpretativas están marcadas en §3.2, §7.3, §8, §9.6 y §11.
+> la calibración. El base genuino tiene además medidos **peru22 (0.8392)**,
+> CareQA (0.8770, σ≈0.002), CasiMedicos, NUBes, terminación (0.780) e idioma
+> (0 %); medqa_es, medbullets_es y medxpertqa_es quedan **sin medir** para él.
+> Las consecuencias interpretativas están marcadas en §3.2, §7.3, §8, §9.6, §11
+> y la nota ‡ de A.4.
 
 **Índice**
 
@@ -1509,7 +1511,7 @@ Pareados en tamaño (7-32B). `Δnoto` es la caída de `noto` respecto de `origin
 | **NUESTRO** | **`Qwen GRPO`** | 0.8861 | 0.8820 | 0.8885 | **0.6827** | 0.8755 | 0.9300 | 0.8346 | 0.8607 | 0.7652 | 0.4333 | **−0.203** |
 | **NUESTRO** | `Qwen control (init)` | 0.8804 | 0.8918 | 0.8788 | 0.6054 | 0.8820 | 0.9316 | 0.8299 | 0.8809 | 0.7261 | 0.4278 | −0.275 |
 | médico | `medgemma27` | 0.8397 | 0.8324 | 0.8389 | 0.2661 | 0.8600 | 0.8917 | 0.7500 | 0.7695 | 0.6435 | 0.3611 | −0.574 |
-| **NUESTRO** | `Qwen base`‡ | 0.8259 | 0.8324 | 0.8324 | 0.5412 | 0.8349 | 0.8747 | -- | -- | -- | -- | −0.285 |
+| **NUESTRO** | `Qwen base`‡ | 0.8259 | 0.8324 | 0.8324 | 0.5412 | 0.8349 | 0.8747 | 0.8392 | -- | -- | -- | −0.285 |
 | general | `mistral24` | 0.7925 | 0.7893 | 0.7901 | 0.2880 | 0.7958 | 0.8493 | 0.7351 | 0.6638 | 0.5423 | 0.3074 | −0.504 |
 | general | `qwen25_32` | 0.7722 | 0.7551 | 0.7608 | 0.3222 | 0.7608 | 0.8493 | 0.7119 | 0.6033 | 0.4609 | 0.2560 | −0.450 |
 | general | `phi4` | 0.7632 | 0.7453 | 0.7771 | 0.2083 | 0.7933 | 0.8127 | 0.7193 | 0.6388 | 0.5565 | 0.2834 | −0.555 |
@@ -1532,8 +1534,12 @@ viñetas de MedQA/MedXpertQA: **esas celdas están sin medir, no en cero**.
 
 **‡ `Qwen base`**: fila añadida en la corrección del 30-sep-2026. La fila antes
 etiquetada «Qwen base» (0.8804) era **`control`**, el init de GRPO, y así figura
-ahora. Los conjuntos traducidos del base genuino están **sin medir**: las corridas
-que se le atribuían eran de `control`.
+ahora. De los conjuntos traducidos, el base genuino tiene medido **peru22
+(0.8392)**; medqa_es, medbullets_es y medxpertqa_es están **sin medir** — las
+corridas que se le atribuían eran de `control`. Y una lectura incómoda que la
+celda destapa: **en PeruMedQA el base supera a `control` (0.8299) y al GRPO
+(0.8346)**. La ganancia de +5 puntos del SFT en EUNACOM no se transfiere ahí; la
+única vara de generalización sin contaminar apunta en contra.
 
 **`qwen27b` encabeza la tabla pero es el profesor de destilación** de nuestros
 modelos, no un externo independiente.
