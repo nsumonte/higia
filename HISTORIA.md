@@ -2,11 +2,24 @@
 
 Cómo se llegó desde dos datasets médicos y una partición de Bloom hasta RL con
 recompensa verificable, pasando por un SFT que le costó 15 puntos al modelo y una
-condición de evaluación que hunde a los 19 modelos que la han visto.
+condición de evaluación que hunde a los 20 modelos que la han visto.
 
 Todo lo que sigue está **medido**: los números salen de los ficheros en disco, de
 los logs de entrenamiento y de los repos enlazados al final. Donde algo es
 inferencia y no medición, se dice.
+
+> **Fe de erratas (30-sep-2026).** Una corrida de `control` estaba archivada como
+> «base» de Qwen3.5-9B, y sus números (original 0.8804, shuffle 0.8918,
+> paraphrase 0.8788, noto 0.6054, noto_distractor 0.8820, counterfactual 0.9316)
+> se atribuyeron al base en §3.5, §6.6, §7.2, §7.3, §10, A.2, A.4 y A.5. Los
+> valores canónicos del base genuino sobre las seis condiciones de EUNACOM son:
+> **original 0.8259 · shuffle 0.8324 · paraphrase 0.8324 · noto 0.5412 ·
+> noto_distractor 0.8349 · counterfactual 0.8747**. El resto de las métricas del
+> base (NLL 0.6934, ECE, AUROC de A.1, `incorpus`, generación abierta) **se
+> mantiene**: el mal etiquetado afectaba a la accuracy sobre las variantes, no a
+> la calibración. Los conjuntos traducidos (peru22, medqa_es, medbullets_es,
+> medxpertqa_es) quedan **sin medir** para el base genuino. Las consecuencias
+> interpretativas están marcadas en §3.2, §7.3, §8, §9.6 y §11.
 
 **Índice**
 
@@ -171,8 +184,9 @@ Se entrenó solo el N % superior de las 32 capas, más la norma final y `lm_head
 
 Tres lecturas:
 
-1. **El top-25 % recupera casi todo el terreno** (0.867 contra 0.826 del base). Es
-   la confirmación directa de §2.3: el daño venía de mover demasiados pesos.
+1. **El top-25 % no solo recupera el terreno: supera al base** (0.867 contra
+   0.826, **+4,2 puntos**). Es la confirmación directa de §2.3 —el daño venía de
+   mover demasiados pesos— y la refina: movidos los justos, el corpus sí enseña.
 2. **La curva no es monótona**: top-10 (0.850) < top-25 (0.867) > top-50 (0.815).
    Hay un punto óptimo, no «menos siempre es mejor».
 3. **`lm_head` importa**: congelarlo baja el greedy 1,4 puntos pero **sube el voto
@@ -273,7 +287,7 @@ y 3 épocas,
 `finished` pasa de 0.735 a 1.000 y el acuerdo elicitación/texto de 0.931 a 0.995.
 Lo paga con conocimiento.
 
-*(El 0.8836 del base está **subestimado**: el 26,5 % de sus respuestas se cortó
+*(El 0.8259 del base está **subestimado**: el 26,5 % de sus respuestas se cortó
 por `max_new=4096`, y en el quintil más difícil solo el 5,6 % llegó a emitir EOS.
 Su techo real es más alto y la brecha, mayor.)*
 
@@ -281,9 +295,14 @@ Su techo real es más alto y la brecha, mayor.)*
 
 ## 4. La ingeniería de datos: seis corpus, cada uno respondiendo a una hipótesis
 
-Con el diagnóstico hecho —el SFT daña al base fuerte— la pregunta pasó a ser
-**qué** enseñarle. Cada corpus que sigue nació de un experimento que salió mal
-antes.
+Con el diagnóstico hecho —el SFT **completo** daña al base fuerte, y degrada el
+resultado incluso con formato nativo (§3.5)— la pregunta pasó a ser **qué**
+enseñarle. Y el **cómo** quedó fijado desde aquí: **todos los runs de esta
+sección en adelante —v5, v7, v9 y `control`— se entrenaron con congelamiento
+top-25 %** (8 de 32 capas), la receta ganadora de §3.2. Los merges WiSE-FT
+(`d03`, `d04`, `d05`, `wise*`) interpolan el base con esos checkpoints top-25. El
+SFT completo no vuelve a aparecer. Cada corpus que sigue nació de un experimento
+que salió mal antes.
 
 ### 4.1 Primero, filtrar: la contaminación
 
@@ -714,7 +733,7 @@ apareado sigue siendo válido.
 
 ```
               original  shuffle  paraphrase    noto  noto_distr  counterfact
-base            0.8259   0.8324   0.8324   0.5412   0.8349   0.8747
+base            0.8259   0.8324      0.8324  0.5412      0.8349       0.8747
 control         0.8796   0.8820      0.8836  0.5899      0.8877       0.9259
 d03             0.8682   0.8698      0.8633  0.5826      0.8747       0.9202
 v7              0.8625   0.8723      0.8666  0.5614      0.8739       0.9235
@@ -722,8 +741,10 @@ v9              0.8609   0.8657      0.8666  0.5647      0.8771       0.9169
 ```
 
 **`noto` hunde a los cinco modelos por igual**: la caída va de −0.285 a −0.301.
-El SFT no la agrava en términos relativos, solo arrastra su desventaja absoluta.
-Y `shuffle`, `paraphrase` y `noto_distractor` **no mueven a nadie**.
+El SFT no la agrava en términos relativos — y en términos absolutos el base queda
+**último en las seis condiciones**: los SFT parten más alto y caen a un nivel más
+alto (en `noto`, 0.541 del base contra 0.56-0.59 de los SFT). Y `shuffle`,
+`paraphrase` y `noto_distractor` **no mueven a nadie**.
 
 **Donde el SFT sí hace daño sistemático es en la calibración, y `noto` lo
 amplifica.** El ECE del base pasa de 0.10 en `original` a 0.33 en `noto`; el de
@@ -753,13 +774,14 @@ entrenamiento. Se probaron las dos direcciones:
 
 | | base | v9 (SFT) | **d03** |
 |---|---:|---:|---:|
-| EUNACOM | 0.8259 | 0.8631 | 0.8701 |
+| EUNACOM | 0.8259 | 0.8631 | **0.8701** |
 | terminación | 0.780 | 0.945 | **0.969** |
 | idioma español | 0 % | 99,6 % | **99,1 %** |
 | CasiMedicos-Arg (F1) | 0.8026 | 0.7928 | **0.8185** |
 | NLL | **0.693** | 3.196 | 3.172 |
 
-**Recupera 0,7 puntos de accuracy y la NLL no se mueve** (3.17 contra 3.20).
+**Supera en accuracy a sus dos extremos (+0,7 sobre v9, +4,4 sobre el base) y la
+NLL no se mueve** (3.17 contra 3.20).
 
 ### 7.3 La curva de α, y una corrección
 
@@ -772,8 +794,13 @@ sobre v9 (destilado)                        sobre v7
 α=0.30  acc 0.8700  NLL 3.172±0.16          α=0.50  acc 0.8682  NLL 2.267
 α=0.40  acc 0.8659  NLL 3.322±0.16          α=0.70  acc 0.8755  NLL 1.517
 α=0.50  acc 0.8662  NLL 3.058±0.16
-α=1.00 (base)  acc 0.8804  NLL 0.693±0.02
+α=1.00 (base)  acc 0.8259  NLL 0.693±0.02
 ```
+
+Con el base corregido (0.8259), la curva de accuracy toma la forma clásica del
+paper de WiSE-FT: **todos los merges superan a los dos extremos** (0.866-0.876
+contra 0.863 de v9 y 0.826 del base). La interpolación no «recupera hacia el
+base»: **mejora sobre ambos**.
 
 La conclusión publicada era «WiSE-FT recupera accuracy pero **no** calibración».
 Pero eso se midió con `d03`, α=0.3 sobre v9, y **la serie de v9 nunca pasa de
@@ -787,7 +814,8 @@ barajado, sin barras de error) y falta un merge a α≥0.7 sobre v9.
 ### 7.4 El modelo desplegable, y una ventaja que no existe
 
 `d03` es el único desplegable: termina (0.969) y habla español (99,1 %), a cambio
-de 1,0 punto de accuracy.
+de 0,7 puntos de accuracy respecto de `control` (sobre el base genuino queda
+**+4,4 arriba**).
 
 Pero **su ventaja «estructural» no existe como capacidad**. Vive solo en
 CasiMedicos-Arg, que está contaminado (622/622 de sus textos están en el corpus),
@@ -836,6 +864,16 @@ presupuesto los SFT pierden el formato y ganan base y control.
 | variabilidad por semilla | acotada | σ≈0.005 sobre 5 barajados |
 | **la receta** | **real pero menor** | **−0,37 de −1,72** |
 
+> **Nota de corrección (30-sep-2026).** Los **−1,72** de esta sección se midieron
+> contra la corrida archivada como «base» que resultó ser **otra corrida de
+> `control`** (fe de erratas). Contra el base genuino (0.8259), v9 no está −1,7
+> abajo sino **+3,7 arriba**: lo que estos nueve experimentos explican es por qué
+> v7/v9 quedan por debajo de **`control`**, no del base. Y los **−0,37**
+> atribuidos a «la receta» son la diferencia entre dos corridas del **mismo
+> checkpoint** (0.8804 contra 0.8766±0.0048): una cota del ruido entre corridas,
+> no un coste medido de la receta. Los ocho descartes restantes comparan
+> checkpoints distintos bajo el mismo arnés y **siguen en pie**.
+
 **El `eval_incorpus` es el más contundente**: se generaron 5 394 preguntas desde
 los abstracts que entraron al corpus. Si el SFT enseñó algo, ahí tendría que
 notarse. El modelo va **peor justo donde vio el material**. Es el experimento que
@@ -883,8 +921,8 @@ Detalles que no se ven en la tabla:
 ### 9.2 El ancla: dos descartes antes de la versión que corre
 
 Lo que se quiere regularizar es la **distribución** sobre las letras, no los
-pesos: WiSE-FT ya demostró que interpolar pesos recupera accuracy pero no
-calibración.
+pesos: WiSE-FT ya demostró que interpolar pesos mejora accuracy, mientras la
+calibración depende del rango de α (§7.3).
 
 **Primer descarte — KL de grupo: gradiente cero.** En GRPO la ventaja se centra
 dentro del grupo, así que cualquier término **constante dentro del grupo** se
@@ -1012,7 +1050,7 @@ patrón engancha con la enumeración de alternativas (§6.4).
 ### 9.6 Resultados
 
 ```
-                    Qwen control    Qwen GRPO      Δ  │  Llama control-init   Llama GRPO      Δ
+                 Qwen control(init) Qwen GRPO   Δ  │  Llama init   Llama GRPO      Δ
 original               0.8804       0.8861   +0.6  │     0.5370       0.5704   +3.3
 shuffle                0.8918       0.8820   −1.0  │     0.5492       0.5850   +3.6
 paraphrase             0.8788       0.8885   +1.0  │     0.5606       0.5826   +2.2
@@ -1030,8 +1068,10 @@ think p50                1714         1411         │        575          511
 NLL                    1.5001       1.7858         │     6.1936       7.0130
 ```
 
-**El RL mueve `noto` +7,7 puntos** — la primera vez que algo mueve esa condición
-en todo el proyecto. Y sube la terminación de 0.778 a 0.900; en las condiciones
+**El RL mueve `noto` +7,7 puntos sobre su init** — y con el base corregido se ve
+que el SFT ya había ganado ahí antes (+4,9 bajo el arnés de A.5, 0.541 → 0.590):
+del base genuino al GRPO, `noto` acumula **+14 puntos**. Es la condición donde el
+entrenamiento del proyecto más gana. Y sube la terminación de 0.778 a 0.900; en las condiciones
 donde casi nunca terminaba (`noto` 0.234, MedXpertQA 0.240) **más que duplica**.
 
 **No repara la calibración**: la NLL empeora en las dos familias. El AUROC de la
@@ -1095,7 +1135,7 @@ que parte de la diferencia puede ser del parser.
 
 ## 10. Los modelos externos: `noto` no es un problema nuestro
 
-19 modelos de 7 familias, **pareados en tamaño** (7-32B). Comparar contra un 70B
+20 modelos de 7 familias, **pareados en tamaño** (7-32B). Comparar contra un 70B
 confundiría tamaño con todo lo demás. Cuatro de los médicos son 8B exactos sobre
 Llama-3.1, la misma base que nuestro modelo Llama.
 
@@ -1103,8 +1143,9 @@ Llama-3.1, la misma base que nuestro modelo Llama.
          modelo           orig    shuf    para    noto   notoD   cfact   medqa  mxpert    Δnoto
 general  qwen27b        0.9056  0.9081  0.9097  0.6672  0.9040  0.9528  0.9299  0.5700   -0.238
 NUESTRO  Qwen GRPO      0.8861  0.8820  0.8885  0.6827  0.8755  0.9300  0.8607  0.4333   -0.203
-NUESTRO  Qwen control      0.8804  0.8918  0.8788  0.6054  0.8820  0.9316  0.8809  0.4278   -0.275
+NUESTRO  Qwen control   0.8804  0.8918  0.8788  0.6054  0.8820  0.9316  0.8809  0.4278   -0.275
 médico   medgemma27     0.8397  0.8324  0.8389  0.2661  0.8600  0.8917  0.7695  0.3611   -0.574
+NUESTRO  Qwen base      0.8259  0.8324  0.8324  0.5412  0.8349  0.8747      --      --   -0.285
 general  mistral24      0.7925  0.7893  0.7901  0.2880  0.7958  0.8493  0.6638  0.3074   -0.504
 general  qwen25_32      0.7722  0.7551  0.7608  0.3222  0.7608  0.8493  0.6033  0.2560   -0.450
 general  phi4           0.7632  0.7453  0.7771  0.2083  0.7933  0.8127  0.6388  0.2834   -0.555
@@ -1124,15 +1165,19 @@ médico†  meditron7      0.1823  0.2132  0.1977  0.1570  0.1774  0.2231      -
 
 **Cuatro lecturas:**
 
-1. **`noto` hunde a los 19.** Los de Δ pequeño son los que ya estaban cerca del
+1. **`noto` hunde a los 20.** Los de Δ pequeño son los que ya estaban cerca del
    azar: no resisten, es que no tenían nada que perder.
 2. **Es un déficit específico, no fragilidad genérica.** `shuffle` y `paraphrase`
    no mueven a nadie (±1 punto en los 19) y `noto_distractor` mantiene el nivel de
    `original` en todos. Solo se rompe cuando la respuesta verdadera **deja de
    estar**.
-3. **El podio absoluto es nuestro y del profesor**: 0.683, 0.667 y 0.605. El
-   cuarto es MedGemma con **0.266** — un abismo de 34 puntos. Y el GRPO tiene la
-   **menor caída relativa** de los modelos competentes.
+3. **Los cuatro primeros son nuestros y del profesor**: GRPO 0.683, 27B 0.667,
+   `control` 0.605 y el base genuino 0.541. El quinto es Qwen2.5-32B con **0.322**
+   y MedGemma cae a **0.266** — un abismo de 22-27 puntos respecto de la familia
+   Qwen3.5. Nótese que el orden interno base → control → GRPO muestra que **el
+   entrenamiento del proyecto gana `noto` en cada etapa** (+6,4 el SFT bajo este
+   arnés, +7,7 el RL). Y el GRPO tiene la **menor caída relativa** de los modelos
+   competentes.
 4. **El entrenamiento médico específico no ayuda, y a veces estorba.** A 8B:
    HuatuoGPT 0.623, nuestro Llama GRPO 0.570, Med42 0.522, el Llama-3.1-Instruct
    **genérico** 0.514, OpenBioLLM 0.401. **OpenBioLLM y BioMistral quedan por
@@ -1168,19 +1213,22 @@ MedQA/MedXpertQA: esas celdas quedan **sin medir**, no en cero.
 
 ## 11. Lo que el proyecto deja en pie
 
-1. **El SFT sobre un base fuerte no lo mejora**, y el daño está en la calibración
-   (×2.5 a ×4.6 en NLL), no en la accuracy (−1 a −2 puntos). Nueve experimentos
-   descartan las explicaciones fáciles; la receta explica un quinto.
-2. **El congelamiento parcial mitiga**: entrenar el 25 % superior recupera casi
-   todo el terreno (0.867 contra 0.826 del base).
+1. **El SFT completo sobre un base fuerte lo daña** (−15,5 con el corpus v1; −1 a
+   −4 aún con formato nativo y 3 épocas), y **el SFT bien hecho —parcial y
+   on-policy— lo supera en +4,2 a +5,4 puntos**. Pero ambos pagan lo mismo: la
+   calibración (×2.5 a ×4.6 en NLL). Nueve experimentos descartan las
+   explicaciones fáciles del hueco entre recetas.
+2. **El congelamiento parcial es la clave de esa ganancia**: entrenar el 25 %
+   superior supera al base (0.867 contra 0.826), con una curva no monótona
+   (top-10 < top-25 > top-50).
 3. **WiSE-FT recupera accuracy con coste cero**, y la calibración depende del
    rango de α — la conclusión original se midió solo hasta α=0.5.
-4. **`noto` es un déficit universal**, medido en 19 modelos de 7 familias, y es
+4. **`noto` es un déficit universal**, medido en 20 modelos de 7 familias, y es
    **específico**: `shuffle`, `paraphrase` y `noto_distractor` no mueven a nadie.
 5. **La incertidumbre barata no funciona** (G-NLL y confianza verbalizada en el
    azar) y **la de muestreo sí** (entropía semántica 0.69-0.81 en 19 modelos).
-6. **El RL mueve `noto`** (+7,7) y la terminación (+12), pero **no la
-   calibración**.
+6. **El RL mueve `noto`** (+7,7 sobre su init; +14 acumulados desde el base) y
+   la terminación (+12), pero **no la calibración**.
 7. **CareQA no es un benchmark limpio**: el 76,8 % está dentro de HEAD-QA.
 
 ## 12. Lo que falta, y no lo arregla el cómputo
@@ -1378,24 +1426,33 @@ hizo** y no debe deducirse restando filas de A.1.
 ## A.2 Calibración sobre EUNACOM, con 5 barajados
 
 `±` es la desviación entre barajados. Donde pone n=1 no hay barras de error.
+**Todos los SFT de esta tabla (`control`, `eu_v7`, `v9`) son top-25 %** (§4);
+los `wise*` y `d0*` interpolan el base con esos checkpoints top-25.
 
 | modelo | qué es | n | accuracy | NLL | ECE | Brier |
 |---|---|---:|---:|---:|---:|---:|
 | `q27b` | **Qwen3.8-27B, el profesor** | 1 | **0.9015** | 0.8775 | 0.0941 | 0.1955 |
-| `eu_base` | base Qwen3.5-9B, sin tocar | 5 | 0.8804±0.0040 | **0.6934**±0.0223 | **0.0986** | **0.2178** |
+| `eu_base` | base Qwen3.5-9B, sin tocar | 5 | 0.8259\* | **0.6934**±0.0223 | **0.0986** | **0.2178** |
 | `control` | SFT on-policy puro, top-25 % | 5 | 0.8766±0.0048 | 1.7347±0.0634 | 0.1203 | 0.2419 |
 | `wise07` | WiSE-FT α=0.7 sobre v7 | 1 | 0.8755 | 1.5166 | 0.1211 | 0.2443 |
 | `wise03` | WiSE-FT α=0.3 sobre v7 | 1 | 0.8747 | 2.6997 | 0.1224 | 0.2449 |
 | `d03` | WiSE-FT α=0.3 sobre v9 | 5 | 0.8700±0.0033 | 3.1719±0.1633 | 0.1274 | 0.2552 |
-| `eu_v7` | SFT sobre corpus v7 | 5 | 0.8694±0.0047 | 2.7745±0.0815 | 0.1277 | 0.2567 |
+| `eu_v7` | SFT top-25 % sobre corpus v7 | 5 | 0.8694±0.0047 | 2.7745±0.0815 | 0.1277 | 0.2567 |
 | `wise05` | WiSE-FT α=0.5 sobre v7 | 1 | 0.8682 | 2.2674 | 0.1264 | 0.2527 |
 | `d05` | WiSE-FT α=0.5 sobre v9 | 5 | 0.8662±0.0049 | 3.0579±0.1615 | 0.1324 | 0.2648 |
 | `d04` | WiSE-FT α=0.4 sobre v9 | 5 | 0.8659±0.0051 | 3.3217±0.1559 | 0.1326 | 0.2652 |
-| `v9` | destilado del 27B | 5 | 0.8631±0.0042 | 3.1961±0.1314 | 0.1329 | 0.2672 |
+| `v9` | destilado del 27B, top-25 % | 5 | 0.8631±0.0042 | 3.1961±0.1314 | 0.1329 | 0.2672 |
+
+\* La accuracy de esta fila figuraba como 0.8804±0.0040 por el mal etiquetado
+(fe de erratas): esa cifra era de **otra corrida de `control`**. Se corrige al
+valor canónico del base; su desviación entre barajados bajo este protocolo queda
+**pendiente de recomputar**. NLL, ECE y Brier sí son del base y se mantienen.
 
 **El orden por NLL es casi exactamente el inverso del orden por cuánto se
 entrenó.** El base gana por un margen que ninguna otra intervención se acerca a
-compensar: 0.693 contra 1.73-3.32.
+compensar: 0.693 contra 1.73-3.32. Y con la corrección, el base pasa a ser a la
+vez **el peor en accuracy y el mejor en NLL** de la tabla: el trade-off
+accuracy↔calibración del SFT queda explícito en dos columnas contiguas.
 
 **Y el profesor de 27B es mejor que todos sus alumnos en las cuatro columnas** —
 accuracy 0.9015 y NLL 0.8775. Destilar de él produjo el modelo con **peor NLL de
@@ -1406,7 +1463,7 @@ es la calidad del profesor».
 
 Mismo arnés en las cuatro columnas, celda a celda.
 
-| conjunto | Qwen init | Qwen GRPO | Δ | Llama init | Llama GRPO | Δ |
+| conjunto | Qwen `control` (init) | Qwen GRPO | Δ | Llama init | Llama GRPO | Δ |
 |---|---:|---:|---:|---:|---:|---:|
 | `original` | 0.8804 | 0.8861 | +0.6 | 0.5370 | 0.5704 | +3.3 |
 | `shuffle` | 0.8918 | 0.8820 | −1.0 | 0.5492 | 0.5850 | +3.6 |
@@ -1442,7 +1499,7 @@ casi nunca terminaba, más que duplica.
 Y un detalle que la tabla destapa: el think p50 del init de Qwen en `noto` es
 **4096**, el techo. Ahí no estaba razonando largo — **no estaba terminando**.
 
-## A.4 Los 19 modelos sobre las 6 condiciones y los traducidos
+## A.4 Los 20 modelos sobre las 6 condiciones y los traducidos
 
 Pareados en tamaño (7-32B). `Δnoto` es la caída de `noto` respecto de `original`.
 
@@ -1450,8 +1507,9 @@ Pareados en tamaño (7-32B). `Δnoto` es la caída de `noto` respecto de `origin
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | general | `qwen27b` | 0.9056 | 0.9081 | 0.9097 | 0.6672 | 0.9040 | 0.9528 | 0.8838 | 0.9299 | 0.8261 | 0.5700 | −0.238 |
 | **NUESTRO** | **`Qwen GRPO`** | 0.8861 | 0.8820 | 0.8885 | **0.6827** | 0.8755 | 0.9300 | 0.8346 | 0.8607 | 0.7652 | 0.4333 | **−0.203** |
-| **NUESTRO** | `Qwen base` | 0.8804 | 0.8918 | 0.8788 | 0.6054 | 0.8820 | 0.9316 | 0.8299 | 0.8809 | 0.7261 | 0.4278 | −0.275 |
+| **NUESTRO** | `Qwen control (init)` | 0.8804 | 0.8918 | 0.8788 | 0.6054 | 0.8820 | 0.9316 | 0.8299 | 0.8809 | 0.7261 | 0.4278 | −0.275 |
 | médico | `medgemma27` | 0.8397 | 0.8324 | 0.8389 | 0.2661 | 0.8600 | 0.8917 | 0.7500 | 0.7695 | 0.6435 | 0.3611 | −0.574 |
+| **NUESTRO** | `Qwen base`‡ | 0.8259 | 0.8324 | 0.8324 | 0.5412 | 0.8349 | 0.8747 | -- | -- | -- | -- | −0.285 |
 | general | `mistral24` | 0.7925 | 0.7893 | 0.7901 | 0.2880 | 0.7958 | 0.8493 | 0.7351 | 0.6638 | 0.5423 | 0.3074 | −0.504 |
 | general | `qwen25_32` | 0.7722 | 0.7551 | 0.7608 | 0.3222 | 0.7608 | 0.8493 | 0.7119 | 0.6033 | 0.4609 | 0.2560 | −0.450 |
 | general | `phi4` | 0.7632 | 0.7453 | 0.7771 | 0.2083 | 0.7933 | 0.8127 | 0.7193 | 0.6388 | 0.5565 | 0.2834 | −0.555 |
@@ -1472,14 +1530,23 @@ Pareados en tamaño (7-32B). `Δnoto` es la caída de `noto` respecto de `origin
 comparable de tú a tú con los instruct) y su contexto de 2048 no admite las
 viñetas de MedQA/MedXpertQA: **esas celdas están sin medir, no en cero**.
 
+**‡ `Qwen base`**: fila añadida en la corrección del 30-sep-2026. La fila antes
+etiquetada «Qwen base» (0.8804) era **`control`**, el init de GRPO, y así figura
+ahora. Los conjuntos traducidos del base genuino están **sin medir**: las corridas
+que se le atribuían eran de `control`.
+
 **`qwen27b` encabeza la tabla pero es el profesor de destilación** de nuestros
 modelos, no un externo independiente.
 
 ## A.5 La matriz de 6 condiciones sobre los cinco modelos del SFT
 
+Los cuatro entrenados (`control`, `v7`, `v9` y el merge `d03` que interpola sobre
+v9) son todos **top-25 %** (§4): la matriz compara *qué* se enseñó, no *cuánto*
+se entrenó.
+
 | modelo | original | shuffle | paraphrase | noto | noto_distr | counterfact |
 |---|---:|---:|---:|---:|---:|---:|
-| base | 0.8771 | 0.8836 | 0.8836 | 0.5924 | 0.8861 | 0.9259 |
+| base | 0.8259 | 0.8324 | 0.8324 | 0.5412 | 0.8349 | 0.8747 |
 | control | **0.8796** | 0.8820 | 0.8836 | 0.5899 | **0.8877** | 0.9259 |
 | d03 | 0.8682 | 0.8698 | 0.8633 | 0.5826 | 0.8747 | 0.9202 |
 | v7 | 0.8625 | 0.8723 | 0.8666 | 0.5614 | 0.8739 | 0.9235 |
