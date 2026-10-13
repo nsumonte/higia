@@ -1388,3 +1388,440 @@ celda para que un cero silencioso no pueda volver a pasar por resultado.
 
 Subido a `nsumonte/higia-generacion-abierta` (privado) con las 36 generaciones,
 la tabla y la ficha corregida.
+
+## §GRPO-10 — Los inits de GRPO en generación abierta: el Δ del RL, por fin calculable (06/07-oct-2026)
+
+**Qué se corrió.** `control` (init de `grpo_control_r1c`) y `llama_v2` (init del
+GRPO de Llama) con el arnés de A.6-bis **sin modificar** (`eval_ner_clinico.py`,
+`eval_nubes.py` @ `cdd58ed`): greedy, sin `--think_budget`, `--max_new` por
+defecto (8192 NER / 6144 NUBes), `--response_format native` por defecto —el mismo
+con que se midieron `qwen_grpo` y `llama_grpo` (comprobado: `llama_grpo` tiene
+`cerro_think=False` incluso donde el crudo trae `## Final Response`)—, plantilla
+nativa de cada repo (sha idéntico a la de su GRPO). 250/250/250 docs + 1500
+frases, mismos ids.
+
+**Dónde.** No en el cluster: en las dos DGX Spark (GB10, vLLM 0.31.0, torch
+2.13.0+cu130), un modelo completo por nodo.
+- `control`: `nsumonte/higia-qwen3.5-9b-sft-control@96a79ce`, pesos sha256
+  `6a7edbd8…`. NER en spark-60c3; NUBes en 2 shards (`--shard 0/2`
+  spark-60c3, `1/2` spark-cfea), concatenados, ids = `nubes_eval.json`.
+- `llama_v2`: `nsumonte/higia-llama3.1-8b-medical-es-v2@58d5fbc`, pesos sha256 `2f4d0c99…`, entero en spark-cfea.
+- La ruta canónica `/data/higia_train/vllm/control` no existe en las Spark: se usó
+  el espejo de HF. **No se ha comparado su hash con el del checkpoint del cluster.**
+- Salidas: `~/higia_runs/exp1/salida/`, CSV `entregables/exp1_crudo.csv`.
+
+**Resultado en una línea.** El RL **mejoró** la extracción de los dos inits;
+el defecto de formato de `llama_grpo` **ya estaba en `llama_v2`**, y el 0.6035 de
+NUBes de `qwen_grpo` **no** estaba en el init (0.4384).
+
+| modelo | DisTEMIST | SympTEMIST | DrugTEMIST | NUBes | JSON válido |
+|---|---:|---:|---:|---:|---:|
+| `control` (init) | 0.0114 | 0.0679 | 0.1299 | 0.4384 | 0.886 |
+| `qwen_grpo` (A.6-bis) | 0.1065 | 0.2080 | 0.3666 | 0.6035 | 0.970 |
+| **Δ** | **+0.095** | **+0.140** | **+0.237** | **+0.165** | +0.083 |
+| `llama_v2` (init) | 0.0304 | 0.0674 | 0.0642 | 0.1126 | 0.281 |
+| `llama_grpo` (A.6-bis) | 0.0595 | 0.0810 | 0.0708 | 0.0950 | 0.354 |
+| **Δ** | +0.029 | +0.014 | +0.007 | −0.018 | +0.074 |
+
+**Sorpresas.**
+1. **El JSON válido de la familia Qwen en NER no mide formato.** `control` tiene
+   1.000 en DisTEMIST cerrando `</think>` en **3/250**: sin la marca, el parser
+   busca `{…}` en todo el texto y recupera el `{"menciones": ["mención literal",
+   ...]}` que el modelo copia de la instrucción mientras razona (verificado a
+   mano en 5 docs: 0 predicciones, 1 `no_literal`). Lo que discrimina es la
+   **terminación**: agota los 8192 tokens en 247/204/194 docs (control) contra
+   206/105/86 (qwen_grpo). **Buena parte del Δ de Qwen es que el RL le enseñó a
+   cerrar el canal**, no solo a extraer mejor; mismo mecanismo que §33 con el
+   presupuesto forzado.
+2. **`llama_v2` degenera en generación libre**: bucles de repetición, un doc
+   entero en `рррр…`, respuestas que se niegan a extraer. Se descartó fallo del
+   entorno re-midiendo `llama_grpo` en las Spark: **3/5 docs idénticos byte a
+   byte** a A.6-bis (incluido uno de 8192 tokens); los otros 2 divergen a mitad
+   de generación (deriva de greedy A100 ↔ GB10, no sistemática).
+3. **Los Δ cruzan hardware**: init en GB10/vLLM 0.31, GRPO en A100/vLLM del
+   cluster. Control de entorno: `qwen_grpo` y `llama_grpo` re-medidos en las
+   Spark difieren de A.6-bis ≤ 0.010 de F1 en las 8 celdas (qwen: −0.004/−0.004/
+   +0.010/−0.006; llama: +0.008/−0.006/−0.002/−0.003). **Los Δ de Qwen (+0.095 a
+   +0.237) son robustos; de los de Llama solo DisTEMIST (+0.029) supera la
+   deriva.** Re-mediciones en `exp1/salida/{qwen,llama}_grpo_*.jsonl`.
+4. **Infra**: (a) el venv con el Python del sistema no compila Triton —falta
+   `Python.h`—; se usa el CPython gestionado por `uv`. (b) Matar el proceso padre
+   de vLLM deja **huérfano** el `VLLM::EngineCore` con ~100 GB de memoria
+   unificada; el siguiente arranque muere con `Free memory … less than desired`.
+   Costó 1 h de octopus. Matar siempre también el `EngineCore`.
+5. NUBes: A.6 documenta ±0.33 entre repeticiones para `control` en otro
+   protocolo; el +0.165 de Qwen es una sola corrida greedy y **no lleva barra de
+   error**.
+6. **El `config.json` no identifica el checkpoint**: es idéntico en toda la
+   familia Qwen (`d0883072…`). Se registra el sha256 de los pesos (ver §GRPO-11).
+
+## §GRPO-11 — Los SFT propios en generación abierta, y el colapso de v7 era del presupuesto (07/11-oct-2026)
+
+**Qué se corrió.** `base`, `d03`, `eu_v7` y `v9` con el arnés de A.6-bis **sin
+modificar**, idéntico al §GRPO-10: `eval_ner_clinico.py` / `eval_nubes.py` @
+`cdd58ed`, greedy, sin `--think_budget`, `--max_new` por defecto (8192 NER /
+**6144 NUBes**: el plan pedía «8192» y a la vez «idéntico al exp. 1»; manda lo
+segundo), `native`, plantilla nativa de Qwen. 250/250/250 docs + 1500 frases,
+ids idénticos a A.6-bis y a `nubes_eval.json`.
+
+**Dónde y qué checkpoint.** DGX Spark, vLLM 0.31.0. No hay `/data` en las Spark:
+| fila | repo@sha | pesos sha256 | nodo |
+|---|---|---|---|
+| `base` | `Qwen/Qwen3.5-9B@c202236` (el mismo repo que `cola_ner.sh` de A.6 y que la fila corregida por la fe de erratas) | `704bfea6…` | spark-60c3 |
+| `d03` | `nsumonte/higia-qwen3.5-9b-wiseft-d03@52034e0` (ficha: 0.3·base + 0.7·`v9_top25`) | `d86b9c91…` | spark-cfea |
+| `eu_v7` | `nsumonte/higia-qwen3.5-9b-sft-v7@902b576` | `93a6e406…` | spark-cfea |
+| `v9` | `nsumonte/higia-qwen3.5-9b-sft-v9-destilado@714defc` (= `v9_top25`) | `0bdf100d…` | spark-cfea |
+
+**El `config.json` NO identifica el checkpoint**: es byte-idéntico
+(`d0883072…`) en base, control, d03, eu_v7, v9 y qwen_grpo. Se registra el sha256
+de los pesos, distinto en los 8 checkpoints de exp1+exp2 (el borrador del
+§GRPO-10 traía el hash de `config.json`, que no distinguía `control` del base).
+
+**Resultado en una línea.** Bajo generación libre los SFT **ganan** al base en
+extracción porque terminan, `d03` hereda casi toda la extracción de `v9`, y
+**`v7` no colapsa: es el mejor de nuestros modelos en DisTEMIST (0.360)**.
+
+| modelo | DisTEMIST | SympTEMIST | DrugTEMIST | NUBes | JSON válido | terminación |
+|---|---:|---:|---:|---:|---:|---:|
+| `eu_v7` | **0.3602** | **0.3195** | **0.5471** | 0.4664 | 0.967 | 0.968 |
+| `v9` | 0.2937 | 0.2978 | 0.5345 | 0.4941 | 0.850 | 0.902 |
+| `d03` | 0.2435 | 0.2920 | 0.4971 | **0.5530** | 0.793 | 0.864 |
+| `base` ‡ | 0.0021 | 0.0729 | 0.1258 | 0.4207 | 0.899 | 0.420 |
+
+(‡ JSON inflado por el eco de la instrucción; ver `exp2_tabla.md`.)
+
+**Consistencia con la tanda vieja de A.6 (obligatoria antes de reportar).**
+| | A.6 sin presupuesto | hoy | A.6 con presupuesto 2048 | hoy (control) |
+|---|---:|---:|---:|---:|
+| `base` | 0.007 | 0.002 | 0.492 (JSON 249) | **0.497** (JSON 248) |
+| `d03` | 0.233 | 0.243 | 0.435 | — |
+| `v9` | 0.294 | **0.294** | 0.346 | — |
+| `v7` | — (nunca medido) | **0.360** | 0.156 (JSON 69) | **0.153** (JSON 65) |
+Todas las celdas repetibles caen dentro de ±0.010 (la deriva A100↔GB10 medida en
+§GRPO-10). **A.6 y A.6-bis son el mismo régimen de arnés**; el subset de docs,
+el tope de tokens y el parser coinciden. Los dos controles con presupuesto están
+en `exp2/tb/` y **no** entran en la tabla.
+
+**Sorpresas.**
+1. **El colapso de v7 es un artefacto del presupuesto forzado.** Con
+   `--think_budget 2048` el mismo checkpoint reproduce 0.153 y JSON 65/250 (A.6:
+   0.156, 69/250) —lo que además prueba que el espejo es el `v7_top25_ep2` de
+   A.6—; sin presupuesto cierra `</think>` en 235/250 y saca 0.360. El corte
+   forzado le rompe el formato en 66/250 y no se recupera. **El «resultado que
+   carga la tesis» n.º 1 de A.6 («v7 perdió el 68 % de DisTEMIST y el accuracy
+   no lo detectaba») solo vale bajo presupuesto forzado.** Hay que reescribirlo
+   en HISTORIA §A.6/§7.4, en la ficha de HF de v7 y en el argumento de los
+   canarios de GRPO.
+2. **El SFT propio supera a qwen_grpo en los tres NER** (DisTEMIST 0.36/0.29/0.24
+   contra 0.11) y a varios médicos externos; `qwen_grpo` solo gana NUBes (0.604).
+   En generación libre, el RL **no** es nuestro mejor extractor: lo es el SFT
+   que el proyecto había declarado «peor de los cuatro».
+3. **El rescate del parser no es homogéneo.** En `base`, `control` y
+   `qwen_grpo` el 100 % de los rescates de NER es eco de la instrucción y aporta
+   0 TP; en `d03`/`v9` son borradores reales dentro del razonamiento (11 % de
+   los TP de d03 en DisTEMIST); en `eu_v7`, uno. El «JSON válido 0.970» de
+   `qwen_grpo` es **0.176/0.584/0.656** sin el eco.
+4. Infra: `pgrep -f`/`pkill -f` con el patrón en la propia línea de comando se
+   encuentran a sí mismos (dos veces: un waiter que nunca terminaba y un comando
+   que se mató solo). Usar `[x]patrón` o PIDs explícitos.
+
+## §GRPO-12 — El base genuino en los traducidos: el SFT no compra accuracy ahí, solo empeora la calibración (11-oct-2026)
+
+**Qué se corrió.** `Qwen/Qwen3.5-9B@c202236` (pesos sha256 `704bfea6…`, el mismo
+checkpoint de §GRPO-11) en medqa_es / medbullets_es / medxpertqa_es con el
+protocolo de A.4 sin modificar: `eval_vllm.py` @ `cdd58ed`, una pasada greedy,
+`--max_new 4096`, `native`, elicitación `Respuesta: (`. Sin K ni semillas
+(A.4 no las usa). 1041 / 230 / 914 preguntas, en dos shards round-robin
+(spark-60c3 + spark-cfea, vLLM 0.31.0). **Verificación de identidad sobre
+EUNACOM omitida por indicación del usuario**; la identidad se apoya en el hash
+de pesos, en que 0/1041 respuestas coinciden con `control` y en una NLL (0.67)
+del orden de la del base en EUNACOM (0.69). Así se llenan las tres celdas `--` de la fila
+‡ de A.4. Salidas en `~/higia_runs/exp3/salida/base__*.jsonl` (spark-60c3) y CSV en `exp3/entregables/exp3_crudo.csv`.
+
+| | medqa_es | medbullets_es | medxpertqa_es |
+|---|---:|---:|---:|
+| `base` | 0.8713 | 0.7478 | 0.4354 |
+| `control` (init) | 0.8809 | 0.7261 | 0.4278 |
+| `qwen_grpo` | 0.8607 | 0.7652 | 0.4333 |
+| Δ base→control | +0.010 | −0.022 | −0.008 |
+| Δ control→GRPO | −0.020 | +0.039 | +0.006 |
+| pareado base/control (solo base / solo control, p signo) | 32/42, 0.30 | 14/9, 0.41 | 78/71, 0.62 |
+| NLL base / control / GRPO | 0.67 / 1.94 / 2.60 | 1.44 / 5.16 / 4.34 | 3.08 / 9.97 / 10.58 |
+| terminación base / control / GRPO | 0.611 / 0.617 / 0.795 | 0.378 / 0.422 / 0.578 | 0.223 / 0.240 / 0.513 |
+
+**Lectura.**
+1. **El SFT no mueve la accuracy en los traducidos**: base y `control` quedan a
+   ≤ 2.2 puntos en los tres, con signos mixtos, y ninguna diferencia pareada es
+   significativa (p ≥ 0.30). Junto con peru22 (base 0.8392 > control 0.8299), la
+   ganancia de +5.5 puntos de `control` en EUNACOM **no se transfiere a ninguno
+   de los cuatro conjuntos externos**. Lo que gana es específico de EUNACOM.
+2. **Lo que el SFT sí mueve es la calibración, y en contra**: la NLL se
+   multiplica por 2.9–3.6 y el ECE sube +0.02 a +0.09 en los tres conjuntos.
+   Es la misma firma de §6.6 (base < control en NLL/ECE sin excepción), ahora
+   también fuera de EUNACOM. El GRPO no la revierte (NLL 2.60 / 4.34 / 10.58).
+3. **El GRPO no aporta accuracy sobre el base aquí (−0.011 / +0.017 / −0.002)**;
+   lo que aporta es **terminación** (+0.18 a +0.29 sobre control, con un
+   razonamiento p50 entre 700 y 1400 tokens más corto). Es el mismo mecanismo de §GRPO-10
+   en generación abierta: el RL enseña a cerrar, no a saber más.
+
+**Salvedad de hardware.** `base` se midió en GB10 y `control`/`qwen_grpo` en el
+cluster A100 (A.4). En NER la deriva greedy entre los dos fue ≤ 0.010 de F1
+(§GRPO-10); en MCQ no se ha medido, y es del mismo orden que los Δ de accuracy
+base↔control. Eso refuerza la lectura 1: los Δ de accuracy no se distinguen
+de cero. Los de NLL (×3) están muy por encima de cualquier deriva.
+
+**Sorpresas / infra.**
+- `medbullets_es_original_formatted.json` tiene **7 preguntas duplicadas**
+  (mismo qid y enunciado). A.4 y aquí se cuentan en n=230; habría que deduplicar
+  o anotarlo en A.4.
+- Tres arranques fallidos antes de la corrida buena: `ninja` fuera del PATH
+  (vLLM lo invoca como ejecutable), un relanzamiento antes de la corrección y un shard
+  en spark-cfea sin el checkpoint del base (se copió y se verificó el hash). Ningún
+  fallo produjo salidas parciales que se mezclaran.
+- El opcional de A.2 (sd de 5 barajados del base) **no se pudo hacer**: los
+  prompts `euS1..euS5` no están en el repo.
+
+## §GRPO-13 — Prefill del canal de razonamiento: pensar en español cuesta ~2 puntos, también con el prefill on-policy (12-oct-2026)
+
+**Qué se corrió.** EUNACOM original (n=1229), apareado, tres condiciones:
+**A** libre, **B** prefill `Analicemos este caso paso a paso.`, **C** prefill
+`Let's analyze this case step by step.`. El prefill se pega al prompt igual que
+en `run_grpo.py` (`prompt + prefill`): en Qwen después de `<think>\n`, y en Llama
+al inicio de su formato de razonamiento, después de `## Thinking\n\n` (protocolo
+de A.3; el GRPO de Llama se entrenó sin prefill). Arnés `eval_vllm.py` @ `cdd58ed`
+sin modificar: greedy y elicitación `Respuesta: (`, sin majvote; Qwen `native`
+con `--max_new 4096`, Llama `markdown` con 3072. Modelos:
+
+| modelo | revisión | config.json sha256 | pesos sha256 |
+|---|---|---|---|
+| `qwen_grpo` | `nsumonte/higia-qwen3.5-9b-grpo-es@5771c72` | `dc864e5a…` | `1530cd4e…` |
+| `control` | `@96a79ce` | `d0883072…` | `6a7edbd8…` |
+| `llama_grpo` | `@d490a4c` | — | `b9744ac8…` |
+
+Las rutas y los hashes completos están en `exp4_crudo.csv` y en
+`salida/*.meta`. Hardware: GB10 (spark-60c3 y spark-cfea), vLLM 0.31.0; control
+se corrió en dos shards round-robin. El idioma se mide con el clasificador de la
+recompensa (`rewards_grpo.fraccion_ingles`, copia literal), solo sobre el texto
+generado. El escape es la primera ventana de 128 tokens del think que sale en el
+idioma opuesto al prefill. Todo está en `~/higia_runs/exp4/` (`analiza_exp4.py`,
+`entregables/`).
+
+**Chequeo de manipulación (antes de mirar la accuracy).**
+
+| modelo | cond. | think es / en / mixto | escape | escape inmediato | token de escape p50 |
+|---|---|---:|---:|---:|---:|
+| `qwen_grpo` | A | 0 / 100 / 0 % | — | — | — |
+| | B | 99.6 / 0.2 / 0.2 % | 1.1 % | 0 % | 1920 |
+| | C | 0 / 99.9 / 0.1 % | 5.5 % | 0.2 % | 1408 |
+| `control` | A | 0 / 100 / 0 % | — | — | — |
+| | B | 91.8 / 2.6 / 5.6 % | 13.6 % | 0 % | 2048 |
+| | C | 0 / 100 / 0 % | 11.6 % | 0.2 % | 1408 |
+| `llama_grpo` | A | 100 / 0 / 0 % | — | — | — |
+| | B | 100 / 0 / 0 % | 0 % | 0 % | — |
+| | C | **100 / 0 / 0 %** | **100 %** | **100 %** | 0 |
+
+En los tres modelos B supera el umbral del 80 % de think en español, así que la
+manipulación es válida. **En `llama_grpo` la condición C no manipula nada:** el
+modelo vuelve al español en el primer token en el 100 % de los casos, y por lo
+tanto su C es una réplica de A. En Qwen los escapes son tardíos (p50 entre 1400 y
+2000 tokens). Una revisión a mano de una muestra mostró que son reales: cambios de
+idioma a mitad del razonamiento y, en algunos casos, bucles de repetición.
+
+**Accuracy.**
+
+| modelo | cond. | acc [IC 95 %] | terminación | acc terminadas (n) | think p50 |
+|---|---|---:|---:|---:|---:|
+| `qwen_grpo` | A | 0.8828 [0.865, 0.899] | 0.908 | 0.9167 (1116) | 1413 |
+| | B | 0.8633 [0.844, 0.882] | 0.967 | 0.8797 (1189) | 1031 |
+| | C | 0.8812 [0.864, 0.899] | 0.921 | 0.9037 (1132) | 1168 |
+| `control` | A | 0.8853 [0.868, 0.902] | 0.777 | 0.9445 (955) | 1722 |
+| | B | 0.8617 [0.843, 0.880] | 0.872 | 0.9049 (1072) | 1243 |
+| | C | 0.8796 [0.862, 0.897] | 0.772 | 0.9442 (949) | 1556 |
+| `llama_grpo` | A | 0.5631 [0.535, 0.591] | 0.999 | 0.5635 (1228) | 511 |
+| | B | 0.5858 [0.557, 0.613] | 1.000 | 0.5858 (1229) | 611 |
+| | C | 0.5679 [0.540, 0.595] | 1.000 | 0.5679 (1229) | 527 |
+
+El IC es bootstrap con 2000 réplicas y seed 0. La respuesta final sale en español
+en todas las condiciones: entre 80 y 100 % de español y 0 % de inglés; el resto
+no tiene suficientes marcas para clasificarse.
+
+McNemar exacto (solo A / solo B, etc.):
+
+| modelo | Δ B−A (p) | Δ C−B (p) | Δ C−A (p) |
+|---|---:|---:|---:|
+| `qwen_grpo` | −0.020 (61/37, p=0.020) | +0.018 (31/53, p=0.021) | −0.002 (p=0.90) |
+| `control` | −0.024 (58/29, p=0.002) | +0.018 (32/54, p=0.023) | −0.006 (p=0.44) |
+| `llama_grpo` | +0.023 (161/189, p=0.15) | −0.018 (p=0.24) | +0.005 (p=0.78) |
+
+**Lectura.** En Qwen, forzar el razonamiento en español cuesta unos 2 puntos
+(B−A: −2.0 en `qwen_grpo` y −2.4 en `control`, ambos p ≤ 0.02). El costo es el
+mismo en el GRPO, para el que ese prefill es on-policy (§9.7: se entrenó con él),
+que en el control, para el que es off-policy. Por eso no se explica como
+artefacto de prefill off-policy. En cambio, pensar en inglés y responder en
+español (A y C, iguales con p ≥ 0.44) sale gratis. En Llama, que piensa en
+español por defecto, el prefill no mueve la accuracy de forma significativa (B−A
++2.3, p=0.15), y la condición inglesa no es interpretable porque el modelo nunca
+la sostiene.
+
+**Notas.**
+- En Qwen, B termina más y piensa más corto (think p50 −380 tokens en
+  `qwen_grpo`, −480 en `control`). Con todo, su accuracy sobre las terminadas es
+  menor que la de A (0.880 contra 0.917, y 0.905 contra 0.945). El costo no se
+  debe solo a que se cortan menos respuestas.
+- `qwen_grpo` en A reproduce A.4: 0.8828 contra 0.8861, con think 100 % en
+  inglés (la misma observación de §9.7). `llama_grpo` en A: 0.5631 contra 0.5704.
+  Las dos diferencias caben dentro de la deriva entre GB10 y A100.
+- **Infraestructura.**
+  - Un `TaskStop` de la herramienta que lanzó la cola mató la de spark-60c3 y se
+    relanzó; la salida abortada quedó archivada aparte.
+  - El shard de `control` en spark-cfea se detuvo unos 15 min para la prueba en
+    seco del experimento 5 y se relanzó desde cero.
+  - No hay salidas parciales mezcladas: 3687 / 3687 registros por modelo.
+
+## §GRPO-14 — Logit lens trilingüe en seis checkpoints: el perfil interno lo mueve el SFT de Llama, no el GRPO (13-oct-2026)
+
+**Qué se corrió.** `uq/exp5/exp5_run.sh` con `uq/exp5/exp5_config.yaml`. Todo
+el protocolo quedó fijado ahí antes de correr, y el script aborta si cualquier
+hash de código, insumos o pesos no calza.
+
+- **Checkpoints:** `Qwen/Qwen3.5-9B@c202236` → `control` → `qwen_grpo`, y
+  `meta-llama/Llama-3.1-8B-Instruct@0e9e39f` → `llama_v2` → `llama_grpo`.
+- **Datos:** EUNACOM original (1229), sin prefill.
+- **Generación:** greedy en vLLM 0.31.0, `max_new 1024`, el mismo tope que
+  `run_queue_grpo.sh`.
+- **Logit lens:** forward teacher-forced en HF con
+  `logit_lens_v2.compute_logit_lens_per_position`, y después `probe_layerwise.py`
+  (`--max_subwords 1 --skip_out_lang`). Ambos sin modificar.
+- **Hardware:** spark-60c3 corrió los Qwen y spark-cfea los Llama, del
+  12-oct 18:30 al 13-oct 10:13.
+
+**Por qué se recomputaron los 6 en vez de reutilizar los GRPO publicados.** No
+había una referencia común:
+
+- `targets_trilingual.json` no está en ningún repo. Se reconstruyó con los
+  términos etiquetados en los pkl publicados, que son un subconjunto exacto de
+  la lista original: 758 pares en Qwen y 668 en Llama.
+- Los pkl de julio de base, llama_base y llama_v2 son de otro protocolo
+  (`max_new 3072`, otro prompt y otros ids).
+- Generar con HF en la GB10 tomaría unas 20 h por modelo. En control, la greedy
+  de vLLM y la de HF coinciden en los primeros 100–666 tokens y después
+  divergen.
+
+**Masa del logit lens sobre tokens médicos generados (×100, es / en / otro=zh):**
+
+| checkpoint | acc | termina | capas 0–.25 | .25–.50 | .50–.75 | .75–1 | salida |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `base` | 0.8600 | 0.019 | 4.6 / 5.8 / 0.9 | 4.4 / 5.7 / 0.8 | 1.7 / 7.2 / 0.7 | 7.9 / 43.3 / 1.4 | 24.4 / 68.6 / 3.7 |
+| `control` | 0.8682 | 0.023 | 4.7 / 5.9 / 0.9 | 4.5 / 5.9 / 0.7 | 1.9 / 8.8 / 0.3 | 8.9 / 50.0 / 1.0 | 26.1 / 79.3 / 3.9 |
+| `qwen_grpo` | 0.8674 | 0.028 | 4.7 / 5.9 / 0.9 | 4.5 / 5.9 / 0.7 | 1.9 / 8.8 / 0.3 | 9.2 / 49.9 / 1.0 | 27.0 / 78.6 / 4.0 |
+| `llama31_instruct` | 0.5264 | 0.993 | 0.6 / 1.4 / 0.2 | 0.6 / 1.4 / 0.2 | 1.0 / 12.7 / 0.1 | 29.8 / 27.2 / 0.3 | 77.8 / 19.0 / 1.2 |
+| `llama_v2` | 0.5427 | 0.969 | 0.6 / 1.3 / 0.1 | 0.6 / 1.4 / 0.1 | 1.9 / 4.6 / 0.1 | 36.3 / 13.3 / 0.5 | 73.8 / 16.1 / 1.2 |
+| `llama_grpo` | 0.5696 | 0.994 | 0.6 / 1.3 / 0.1 | 0.6 / 1.4 / 0.1 | 1.8 / 4.5 / 0.1 | 36.4 / 13.4 / 0.5 | 74.5 / 16.5 / 1.3 |
+
+**Reparto relativo en la banda 0.75–1 frente al idioma de superficie.** El
+idioma de superficie se cuenta por diccionario sobre el texto generado
+(`n_med_*`). Es la métrica que la tanda publicada reportó como «74,1 % / 92,0 %
+en capas intermedias».
+
+| checkpoint | lens es / en / otro | superficie es / en / otro |
+|---|---:|---:|
+| `base` | 15.1 / 82.2 / 2.7 % | 22.9 / 73.0 / 4.1 % |
+| `control` | 14.8 / 83.5 / 1.6 % | 23.1 / 72.9 / 4.0 % |
+| `qwen_grpo` | 15.4 / 83.0 / 1.6 % | 23.9 / 72.1 / 4.1 % |
+| `llama31_instruct` | 52.0 / 47.4 / 0.6 % | 87.3 / 11.6 / 1.1 % |
+| `llama_v2` | 72.5 / 26.5 / 1.0 % | 86.3 / 12.5 / 1.2 % |
+| `llama_grpo` | 72.4 / 26.5 / 1.0 % | 86.0 / 12.8 / 1.3 % |
+
+**Trayectoria es / en (×100) por profundidad normalizada:**
+
+| capa | base | control | qwen_grpo | llama31_instruct | llama_v2 | llama_grpo |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.5 | 3.3/4.7 | 3.4/4.9 | 3.4/4.9 | 0.6/2.1 | 0.7/1.6 | 0.7/1.6 |
+| 0.6 | 1.6/4.6 | 1.7/5.3 | 1.7/5.4 | 0.8/7.1 | 1.5/3.3 | 1.4/3.2 |
+| 0.7 | 0.9/12.3 | 1.1/15.8 | 1.1/15.8 | 1.4/26.3 | 3.2/8.3 | 3.0/8.2 |
+| 0.8 | 1.1/29.3 | 1.3/34.9 | 1.3/34.8 | 4.9/34.9 | 10.5/12.6 | 10.4/12.6 |
+| 0.9 | 5.4/44.9 | 7.1/51.5 | 7.4/51.3 | 26.3/25.9 | 39.8/11.6 | 40.0/11.6 |
+| 1.0 | 24.4/68.6 | 26.1/79.3 | 27.0/78.6 | 77.8/19.0 | 73.8/16.1 | 74.5/16.5 |
+
+**Veredicto, en la posición natural de la letra.** Definiciones:
+
+- *Fijación*: la primera capa a partir de la cual el argmax de letra ya no
+  cambia.
+- *Cambio*: el argmax de letra no es constante entre las capas con masa de
+  letras ≥ 0.1.
+- *Flip legado*: `verdict_flip_layer`, que solo existe cuando la letra elegida
+  ≠ la correcta.
+
+| checkpoint | n con letra | fijación p50 | % cambio | % flip legado | % error |
+|---|---:|---:|---:|---:|---:|
+| `base` | 1205 | 0.812 | 8.7 | 13.5 | 14.0 |
+| `control` | 1194 | 0.875 | 6.8 | 12.2 | 13.2 |
+| `qwen_grpo` | 1214 | 0.781 | 9.6 | 12.9 | 13.3 |
+| `llama31_instruct` | 1194 | 0.656 | 17.7 | 46.5 | 47.4 |
+| `llama_v2` | 1115 | 0.781 | 5.3 | 41.5 | 45.7 |
+| `llama_grpo` | 1227 | 0.562 | 2.6 | 43.0 | 43.0 |
+
+**Control del cambio de protocolo** (banda 0.75–1, es / en / otro). Compara la
+tanda publicada (cluster, targets originales, HF generate) con este recómputo:
+
+| checkpoint | publicado | recomputado |
+|---|---:|---:|
+| `qwen_grpo` | 9.2 / 50.0 / 1.3 | 9.2 / 49.9 / 1.0 |
+| `llama_grpo` | 38.9 / 8.0 / 0.7 | 36.4 / 13.4 / 0.5 |
+
+Las otras bandas de `qwen_grpo` calzan a ±0.1 en es/en. En las tres bandas
+de capas bajas, «otro» sale más bajo que en la tanda publicada (0.3–0.9
+contra 1.0–2.0).
+
+**Lectura.**
+1. **En Qwen ni el SFT ni el GRPO mueven el perfil interno.**
+   - `control` y `qwen_grpo` coinciden a ±0.4 en todas las capas.
+   - Respecto del base solo sube algo la masa en inglés de las capas profundas
+     (43.3 → 50.0).
+   - En los tres, el inglés domina desde la capa 0.7 y el español aparece
+     recién en la salida (24–27).
+   - Es coherente con §9.7 y §GRPO-13: sin prefill, los tres razonan en inglés
+     y el GRPO no internalizó el español.
+2. **En Llama el cambio lo hace el SFT (`llama_v2`), no el GRPO.**
+   - El Instruct pasa por un pico en inglés a la capa 0.7–0.8 (26–35) y cruza
+     al español recién en la 0.9.
+   - `llama_v2` baja ese pico (en 13.3 contra 27.2 en la banda 0.75–1) y
+     adelanta el español (10.5 contra 4.9 a la capa 0.8).
+   - `llama_grpo` es indistinguible de `llama_v2` (±0.5).
+3. **Lo que la tanda publicada midió y lo que el lens muestra son cosas
+   distintas.**
+   - El «74,1 % en» de `qwen_grpo` se reproduce como idioma de superficie
+     (72.1 %), no como logit lens (83.0 % en la banda profunda).
+   - El «92,0 % es» de `llama_grpo` sale aquí en 86.0 % de superficie y en
+     72.4 % por lens.
+   - El «12 % / 43 % de cambio de veredicto» se reproduce (12.9 / 43.0 %), pero
+     es la tasa de error en los 6 checkpoints: el flip legado queda ≤ % error
+     en todas las filas.
+   - Con la definición corregida, el cambio va de 2.6 a 17.7 %, y el que más
+     cambia es el Instruct sin entrenar. La fijación (p50 entre 0.56 y 0.88) no
+     ordena consistentemente los checkpoints.
+   - HISTORIA §9.7 y el Apéndice B deben corregirse con estas cifras.
+
+**Salvedades.**
+- **Truncamiento en Qwen:** con `max_new 1024` el 97–98 % de las generaciones de
+  Qwen quedan cortadas, igual que en la tanda publicada. El lens mide el inicio
+  del razonamiento, y la accuracy (≈0.867) queda por debajo de la del protocolo
+  de 4096 (0.883, §GRPO-13).
+- **Diferencia en `llama_grpo`:** el recómputo da más inglés en capas profundas
+  que el publicado (13.4 contra 8.0). La hipótesis, **no verificada**, es que el
+  conjunto en inglés reconstruido para Llama es más amplio que el original. Por
+  eso, las cifras absolutas de Llama no deben compararse con las publicadas;
+  sí los contrastes entre los tres checkpoints de Llama, que comparten targets y
+  pipeline.
+- **Pares de targets sin significado:** en la reconstrucción, los términos se
+  emparejaron entre idiomas con un zip cíclico. Por eso las métricas que dependen
+  del par (es ↔ en del mismo concepto) no se reportan.
+- **«otro» = zh, con un conjunto contaminado:** el término 遭受 aparece 6946
+  veces en las etiquetas publicadas. Sus valores de 0.1–4.0 no se interpretan.
+
+**Datos.**
+- Tabla completa, figura y resumen: `~/higia_runs/exp5/` (`exp5_tabla.md`,
+  `exp5_trayectorias.png`, `exp5_resumen.json`).
+- Por checkpoint: `~/higia_runs/exp5/out/<checkpoint>/` (`gen.jsonl`,
+  `veredicto.npz`, `probe_out/`). Los pkl quedaron solo en el nodo que corrió cada
+  modelo.
