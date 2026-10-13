@@ -1997,3 +1997,91 @@ toca el arnés.
 
 **Decisión pendiente (no ejecutada).** Corregir `presupuesto_forzado()` en una
 versión nueva del arnés y volver a medir esas filas.
+
+---
+
+## §GRPO-19 — Las filas de A.6 con presupuesto, re-medidas con el arnés corregido (13-oct-2026)
+
+**Qué se corrió.** Se ejecutó la decisión pendiente de §GRPO-18.
+`presupuesto_forzado()` quedó corregido en `eval_ner_clinico.py` @b9b19f7
+(`PRESUPUESTO_VERSION = "v2"`, sha256 `c54c0f44…`). Sin `--think_budget` el
+arnés no cambia. Con presupuesto, la fase 1 ahora distingue tres casos:
+
+- **Cerró solo** dentro del presupuesto: se le deja generar la respuesta.
+- **Terminó por EOS** sin marca: la respuesta ya está completa y se respeta tal cual.
+- **Agotó el presupuesto:** cierre forzado y fase 2, igual que antes.
+
+Se volvieron a medir `base`, `control`, `d03`, `eu_v7` y `v9` en los tres NER,
+con 250 documentos por conjunto. Los parámetros son los de `cola_ner_budget.sh`:
+greedy, `native`, `--think_budget 2048 --respuesta_max 4096`. octopus corrió
+base, control y v7; pegasus corrió d03 y v9. Todos terminaron con exit 0 y 250
+líneas por conjunto. Los pesos coinciden con los de exp. 1 y 2. Los archivos
+están en `~/higia_runs/a6tb/`: `cola_a6tb.sh`, `salida/*.meta`, `a6tb_tabla.py`,
+`a6tb_tabla.md` y `a6tb_resumen.json`.
+
+**DisTEMIST (F1 exacto).**
+
+| modelo | sin presupuesto | con presupuesto, arnés viejo (A.6) | con presupuesto v2 | Δ v2 − viejo | JSON_v2 (/250) | cerraron solos / forzados |
+|---|---:|---:|---:|---:|---:|---:|
+| `base` | 0.0021 | 0.492 (JSON 249) | 0.4937 | +0.002 | 247 | 0 / 250 |
+| `control` | 0.0114 | 0.493 (JSON 249) | 0.4957 | +0.003 | 249 | 0 / 250 |
+| `d03` | 0.2435 | 0.435 (JSON 230) | 0.4409 | +0.006 | 248 | 16 / 234 |
+| `v9` | 0.2937 | 0.346 (JSON 202) | **0.3975** | **+0.051** | 244 | 49 / 201 |
+| `eu_v7` | 0.3602 | 0.156 (JSON 69) | **0.3686** | **+0.213** | 249 | 184 / 66 |
+
+**Los tres NER con presupuesto v2 (F1 exacto; entre paréntesis, sin presupuesto).**
+
+| modelo | DisTEMIST | SympTEMIST | DrugTEMIST |
+|---|---:|---:|---:|
+| `base` | 0.4937 (0.0021) | 0.3313 (0.0729) | 0.4982 (0.1258) |
+| `control` | **0.4957** (0.0114) | **0.3316** (0.0679) | 0.5034 (0.1299) |
+| `d03` | 0.4409 (0.2435) | 0.3147 (0.2920) | **0.5771** (0.4971) |
+| `eu_v7` | 0.3686 (0.3602) | 0.3264 (0.3195) | 0.5684 (0.5471) |
+| `v9` | 0.3975 (0.2937) | 0.3086 (0.2978) | 0.5554 (0.5345) |
+
+En SympTEMIST, cerraron solos / forzados: d03 90/160, v7 200/50, v9 126/124. En
+DrugTEMIST: d03 135/115, v7 226/24, v9 183/67. base y control agotan el
+presupuesto siempre (control cerró solo en 1 de 750). Ningún documento terminó
+por EOS sin marca. JSON_v2 queda en ≥ 244/250 en las 15 celdas.
+
+**Lectura.**
+
+1. **Control de consistencia.** base y control casi nunca cierran solos, así que
+   el bug no los tocaba. Reproducen A.6 a +0.002/+0.003, dentro de la deriva
+   A100↔GB10. La fila de `control` de A.6 también es fiable; esto corrige la
+   errata de §GRPO-18, que la daba por afectada.
+2. **La pérdida de JSON de A.6 es exactamente el bug.** Los documentos que
+   cierran solos cuadran con lo que faltaba en A.6: v7 69 + 184 ≈ 250, v9
+   202 + 49 ≈ 250 y d03 230 + 16 ≈ 250. Con la corrección, todos los modelos
+   responden en ≥ 244/250.
+3. **v7 no colapsa: 0.369 contra 0.156.** Con presupuesto bien implementado,
+   v7 queda a +0.008 de su F1 sin presupuesto. El presupuesto no le hace nada
+   porque cierra solo en el 74 % de los documentos.
+4. **Con presupuesto, el orden en DisTEMIST es control ≈ base (0.49–0.50) >
+   d03 (0.44) > v9 (0.40) > v7 (0.37).** Bajo ese régimen, los SFT siguen por
+   debajo del base en DisTEMIST: v7 queda a −0.125 (−25 %), no a −68 %. El
+   patrón no se generaliza:
+   - En SympTEMIST los cinco caen en 0.31–0.33.
+   - En DrugTEMIST los tres SFT superan al base (+0.06 a +0.08).
+
+   La parte de A.6 que sigue en pie es más débil: con presupuesto, el SFT empeora
+   DisTEMIST entre 0.05 y 0.13 respecto del base, mejora DrugTEMIST y deja
+   SympTEMIST igual.
+5. **El presupuesto solo ayuda, y ayuda más a quien menos cierra.** Mueve al base
+   y al control +0.26 a +0.49, a d03 +0.02 a +0.20, a v9 +0.01 a +0.10 y a v7
+   +0.007 a +0.021. Ningún Δ es negativo en las 15 celdas.
+
+**Erratas (reemplaza la lista de §GRPO-18).**
+
+- **HISTORIA §A.6:**
+  - La fila «con presupuesto 2048» de v7 pasa a 0.369 (JSON 249), la de v9 a
+    0.398 (244) y la de d03 a 0.441 (248).
+  - El resultado n.º 1, «v7 perdió el 68 %», se retira. A lo sumo queda «bajo
+    presupuesto, v7 queda −0.125 bajo el base en DisTEMIST; sin presupuesto es
+    el mejor de los cuatro».
+  - La premisa de los canarios de GRPO («el accuracy no detecta el daño») hay
+    que re-argumentarla sin ese ejemplo.
+- **HISTORIA §7.4 / §33 y README de `higia-generacion-abierta`:** lo de «al
+  base le arregla la tarea y a los SFT se la rompe» pasa a «al base le arregla
+  la tarea y a los SFT no les hace nada».
+- **Ficha de HF de v7:** corregir lo mismo.
