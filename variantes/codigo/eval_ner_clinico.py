@@ -51,6 +51,9 @@ _MARCAS = {"native": "</think>", "markdown": "## Final Response"}
 
 _MRK = _MARCAS['native']  # lo fija main()
 
+# v2: fase 1 corregida (ver presupuesto_forzado). v1 = @cdd58ed.
+PRESUPUESTO_VERSION = "v2"
+
 # repo del .conll, etiqueta BIO, y como se le nombra la entidad al modelo
 FUENTES = {
     "distemist":   ("Rodrigo1771/distemist-ner",   "ENFERMEDAD",
@@ -138,31 +141,49 @@ def cargar_conll(repo, etiqueta, split):
 def presupuesto_forzado(llm, prompts, args):
     """Cierre forzado del canal a los N tokens, en dos fases (mecanismo s1).
 
-    fase 1  genera con tope `think_budget` y `stop=[_MARCAS[args.response_format]]`. El que cierra
-            solo se queda como esta: no se le penaliza por ser breve.
-    fase 2  al que NO cerro se le ANEXA `\n</think>\n\n` y se le deja seguir
-            con `respuesta_max`. El modelo ve un canal cerrado y pasa a
-            responder, que es justo lo que no hacia por su cuenta.
+    fase 1  genera con tope `think_budget` y `stop=[_MARCAS[args.response_format]]`.
+    fase 2  segun como termino la fase 1:
+              · paro en la marca (cerro SOLO el canal) -> se le deja responder:
+                se sigue desde prompt+texto con `respuesta_max`, sin forzar nada;
+              · termino por EOS sin marca -> su respuesta ya esta completa
+                (modelos sin canal de razonamiento): se respeta tal cual;
+              · agoto el presupuesto -> se le ANEXA `\n</think>\n\n` y se le
+                deja seguir con `respuesta_max`. El modelo ve un canal cerrado y
+                pasa a responder, que es justo lo que no hacia por su cuenta.
+
+    CORREGIDO el 13-oct-2026 (§GRPO-18). La version anterior (@cdd58ed) dejaba
+    sin fase 2 a quien cerraba solo (v7: 184/250 documentos sin respuesta) y a
+    quien terminaba por EOS le anexaba una marca espuria tras la respuesta, que
+    el parser luego descartaba. Eso fabricaba los «colapsos bajo presupuesto».
 
     Devuelve (textos completos con el canal cerrado, tokens generados, n forzados).
     """
     from vllm import SamplingParams
+    marca = _MARCAS[args.response_format]
     o1 = llm.generate(prompts, SamplingParams(
-        temperature=0.0, max_tokens=args.think_budget, stop=[_MARCAS[args.response_format]],
+        temperature=0.0, max_tokens=args.think_budget, stop=[marca],
         include_stop_str_in_output=True))
 
     seguir, idx, textos, n_tok = [], [], [None] * len(prompts), [0] * len(prompts)
+    forzados = solos = eos = 0
     for i, (p, o) in enumerate(zip(prompts, o1)):
         c = o.outputs[0]
         n_tok[i] = len(c.token_ids)
-        if _MARCAS[args.response_format] in c.text:
-            textos[i] = c.text          # cerro solo, se respeta
-        else:
+        if c.finish_reason == "length":
             # se corta el razonamiento donde iba y se cierra a la fuerza
-            forzado = c.text + "\n" + _MARCAS[args.response_format] + "\n\n"
-            textos[i] = forzado
-            seguir.append(p + forzado)
-            idx.append(i)
+            textos[i] = c.text + "\n" + marca + "\n\n"
+            forzados += 1
+        elif marca in c.text:
+            textos[i] = c.text          # cerro solo: falta la respuesta
+            solos += 1
+        else:
+            textos[i] = c.text          # EOS: respuesta completa
+            eos += 1
+            continue
+        seguir.append(p + textos[i])
+        idx.append(i)
+    print(f"  presupuesto {PRESUPUESTO_VERSION}: cerraron solos {solos} · "
+          f"EOS sin marca {eos} · forzados {forzados}", flush=True)
 
     if seguir:
         o2 = llm.generate(seguir, SamplingParams(temperature=0.0,
@@ -170,7 +191,7 @@ def presupuesto_forzado(llm, prompts, args):
         for j, o in zip(idx, o2):
             textos[j] += o.outputs[0].text
             n_tok[j] += len(o.outputs[0].token_ids)
-    return textos, n_tok, len(idx)
+    return textos, n_tok, forzados
 
 
 def main():
