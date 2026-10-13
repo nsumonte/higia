@@ -1825,3 +1825,175 @@ contra 1.0–2.0).
 - Por checkpoint: `~/higia_runs/exp5/out/<checkpoint>/` (`gen.jsonl`,
   `veredicto.npz`, `probe_out/`). Los pkl quedaron solo en el nodo que corrió cada
   modelo.
+
+## §GRPO-15 — JSON válido corregido (`parse_json_v2`): la columna de formato estaba inflada en 5 de 15 modelos; el F1 externo no cambia (13-oct-2026)
+
+**Qué se hizo.** Se congeló como función versionada el criterio de §GRPO-11
+(sorpresa 3): `variantes/codigo/parse_json_v2.py` (v2.0, commit `7cb0d72`), con 6 tests en
+`test_parse_json_v2.py` (eco puro, JSON genuino, JSON tras think sin cerrar,
+respuesta vacía, `[]` genuino, rescate truncado; los 6 pasan). Criterio: solo
+cuenta el objeto `{"menciones": …}` que el modelo emite **como respuesta**
+(tras cerrar su canal, si lo tiene), se descarta el eco de la plantilla y se
+toma el último objeto genuino. Con él se re-clasificaron las salidas NER **ya
+generadas** de los 15 modelos de la tabla unificada (9 de A.6-bis + 4 del exp. 2
++ 2 inits del exp. 1); no se generó nada. El arnés `eval_ner_clinico.py`
+@`cdd58ed` no se tocó. Script y salidas en `~/higia_runs/t2/`
+(`t2_reparseo.py`, `t2_crudo.csv`, `t2_json_corregido.md`).
+
+**Dos salvedades de método.** (1) Lo archivado guarda solo los últimos 800
+caracteres (`raw`), así que v2 se aplica como filtro sobre v1: familia Qwen sin
+`</think>` → no válido; si la respuesta no cabe en la cola se hereda v1 (el eco
+es corto y siempre cabría). (2) F1_v2 anula las predicciones de los registros
+rechazados; no re-extrae. Control: los 45 F1_v1 recomputados coinciden con los
+publicados al 4.º decimal. **Nota de nombres:** el encargo citaba
+`nsumonte/higia-benchmark-externos`, que solo tiene MCQ; las generaciones NER
+de A.6-bis están en `nsumonte/higia-generacion-abierta`.
+
+| modelo | JSON v1 (Dis/Symp/Drug) | JSON v2 | F1 v1 → v2 (Dis/Symp/Drug) |
+|---|---|---|---|
+| `base` | 1.000 / 0.980 / 1.000 | 0.012 / 0.148 / 0.280 | sin cambio |
+| `control` | 1.000 / 0.964 / 0.996 | 0.012 / 0.184 / 0.224 | sin cambio |
+| `qwen_grpo` | 0.988 / 0.956 / 1.000 | 0.176 / 0.584 / 0.656 | sin cambio |
+| `d03` | 0.464 / 0.852 / 0.876 | 0.408 / 0.796 / 0.816 | **0.2435→0.2210 / 0.2920→0.2884 / 0.4971→0.4774** |
+| `openbio8` | 0.908 / 0.964 / 0.988 | 0.496 / 0.676 / 0.396 | sin cambio |
+| `v9` | 0.604 / 0.884 / 0.936 | 0.580 / 0.848 / 0.920 | 0.2937→0.2882 / 0.2978→0.2852 / 0.5345→0.5328 |
+| resto (9) | ver `t2_json_corregido.md` | a ≤ 0.004 de v1 | sin cambio |
+
+**Lectura.**
+1. **Ningún F1 externo cambia** (Δ = 0.0000 en los 27 pares de A.6-bis). No
+   hay errata de F1 en filas externas.
+2. **La columna «JSON válido» de la tabla unificada debe reemplazarse por la
+   v2.** En `base`, `control` y `qwen_grpo` el v1 medía eco, no formato.
+3. **Errata de F1, fila nuestra:** `d03` DisTEMIST 0.2435 → 0.2210 y DrugTEMIST
+   0.4971 → 0.4774 (borradores dentro de un canal sin cerrar, 111 TP en
+   DisTEMIST). El orden `eu_v7` > `v9` > `d03` no cambia.
+4. **Errata de lectura en el README de `higia-generacion-abierta`:**
+   `openbio8` no «formatea perfectamente y se abstiene»: en 41 / 29 / 59 % de
+   los documentos **copia la plantilla** `{"menciones": ["mención literal", ...]}`.
+
+## §GRPO-16 — Espejo HF de `control`: lado HF verificado, lado cluster sin acceso (13-oct-2026)
+
+**Qué se hizo.** Se calculó el sha256 de los pesos de
+`nsumonte/higia-qwen3.5-9b-sft-control@96a79ce` (un solo archivo,
+`model.safetensors`, 19 306 305 296 bytes): **`6a7edbd8624ff8d17482747d8def793b301fc2d616e9643145b2de567aae9aa7`**.
+Coinciden el LFS oid de HF y la copia local en los dos nodos. El
+`conversion.json` del espejo dice que viene de
+`higia_qwen3.5_9b_control_onpolicy/checkpoint-1-2966/tfmr`. **El lado del
+cluster (`/data/higia_train/vllm/control`) no se midió:** las Spark no tienen
+`/data` ni acceso al cluster. Por eso **no se anotó «espejo verificado»** ni en
+esta bitácora ni en la ficha de HF. El comando para correr en el cluster está en
+`~/higia_runs/t4/t4_espejo_control.md`.
+
+**Por qué importa.** `cola_control_receta.sh` reescribe
+`/data/higia_train/vllm/control` con `ckpt_para_vllm.py --force` a partir del
+último checkpoint del experimento. Si se volvió a correr después del 22-sep, el
+directorio del cluster puede no ser lo que se subió.
+
+**Evidencia indirecta (no es una verificación).** La corrida A100 de A.4 (sobre
+la ruta del cluster) y la del espejo en GB10 coinciden en accuracy
+(0.8804 / 0.8853), terminación (0.778 / 0.777) y think p50 (1714 / 1722). En
+244 de 1229 respuestas, los primeros 2000 caracteres son idénticos byte a byte.
+
+**Nota aparte.** La ficha HF del espejo dice «PeruMedQA-2022 0.8411», y la fila
+`control` de A.4 da 0.8299. Probablemente son protocolos distintos; hay que
+confirmarlo al editar la ficha.
+
+## §GRPO-17 — Deriva GB10/A100 en elicitación MCQ: −1.0 punto en n=200, igual al ruido entre corridas en el mismo GB10 (13-oct-2026)
+
+**Qué se corrió.** `control` (pesos `6a7edbd8…`) en GB10 (spark-60c3), con el
+protocolo de A.4 sin modificar: `eval_vllm.py` (sha256 `a05569a6…`, el de
+`cdd58ed`), greedy, elicitación `Respuesta: (`, `native`, `max_new 4096`. Se
+usó una muestra aleatoria simple de 200 preguntas de EUNACOM original (seed
+20261013; el arnés no tiene columna de dificultad). Se comparó con su corrida
+A100 archivada (`higia-grpo-resultados@a171a83`,
+`qwen_init/init__original.jsonl`) y con la corrida GB10 del exp. 4. Todo está en
+`~/higia_runs/t3/` (`t3_deriva.py`, `t3_deriva_mcq.md`, 200/200 líneas).
+
+| comparación | n | Δ acc | flips | Δ NLL |
+|---|---:|---:|---:|---:|
+| A100 → GB10 (esta tanda) | 200 | −0.010 | 8 | +0.092 |
+| A100 → GB10 (exp. 4) | 200 | +0.005 | 8 | −0.046 |
+| **GB10 → GB10 (exp. 4 vs. esta tanda)** | 200 | **−0.015** | **6** | +0.138 |
+| A100 → GB10 (exp. 4) | 1229 | +0.0049 | 52 | −0.019 |
+
+**Lectura.**
+1. **La deriva entre hardware no se distingue del ruido entre corridas en el
+   mismo hardware.** Dos pasadas greedy en el mismo GB10 difieren tanto como
+   A100 contra GB10.
+2. **Los flips no se concentran en márgenes bajos de la elicitación** (margen
+   mediano 0.998 en los que cambian y 0.9985 en los que no): vienen de que el
+   razonamiento diverge.
+3. **Criterio de escalado (|Δ| > 0.01):** no se supera estrictamente
+   (0.010 / 0.005). **Decisión pendiente:** no volver a medir la fila del base
+   de A.4 por el hardware. Sí reportar los Δ de A.4 menores que ~1 punto con la
+   banda de ruido entre corridas, o con varias pasadas.
+
+**Frase citable.** «La deriva GB10/A100 en elicitación es de −1.0 punto sobre
+n=200 (+0.5 sobre 1229), con 8 flips (4 %) que no se concentran en márgenes
+bajos; dos corridas del mismo modelo en el mismo GB10 difieren en la misma
+medida (−1.5 puntos, 6 flips).»
+
+## §GRPO-18 — Ablación de régimen: el presupuesto forzado no fabrica colapsos; los fabricaba un bug de `presupuesto_forzado()` (13-oct-2026)
+
+**Qué se corrió.** DisTEMIST (los mismos 250 documentos) con
+`--think_budget 2048 --respuesta_max 4096`, el régimen de `cola_ner_budget.sh`.
+Se usó `eval_ner_clinico.py` @`cdd58ed` sin modificar (sha256 `99761cc0…`),
+greedy, `native`, con la plantilla propia de cada repo. Modelos:
+
+- `qwen_grpo` (`@5771c72`, pesos `1530cd4e…`);
+- `google/medgemma-27b-it@2d3e00e` (`0bca704b…`);
+- `m42-health/Llama3-Med42-8B@ceab7e7` (`aced5790…`; su respuesta se recorta a
+  1085 tokens por `max_position_embeddings`);
+- `FreedomIntelligence/HuatuoGPT-o1-8B@afc8b26` (`6f47cf1e…`);
+- `eu_v7` (`93a6e406…`) como referencia, usando `exp2/tb`.
+
+Hardware: spark-60c3 y spark-cfea. Las salidas nuevas tienen 250/250 líneas.
+Todo está en `~/higia_runs/t1/` (`cola_t1.sh`, `t1_regimen.py`,
+`t1_regimen.md`).
+
+**El bug.** `presupuesto_forzado()` genera la fase 1 con `stop=["</think>"]`:
+
+1. Quien **cierra solo dentro del presupuesto** se detiene en la marca y nunca
+   recibe la fase 2 de respuesta. En `eu_v7` son 184 de 250 documentos, todos
+   sin JSON; los 65 que sí tienen JSON son justamente los cierres forzados.
+2. Quien **termina por EOS sin canal** (todos los externos) recibe un
+   `</think>` espurio después de su respuesta completa, y el parser solo lee lo
+   que viene después de la marca.
+
+Para separar el régimen del bug se corrió un diagnóstico con la fase 1
+corregida, **con\*** (`t1/presupuesto_corregido.py`). Es un envoltorio que no
+toca el arnés.
+
+| modelo | gen. libre p50 | F1 sin | F1 con | F1 con* | JSON_v2 sin / con / con* |
+|---|---:|---:|---:|---:|---|
+| `medgemma27` | 132 | 0.3858 | 0.2965 | 0.3846 | 0.984 / 0.704 / 0.984 |
+| `med42_8` | 158 | 0.3318 | **0.0684** | 0.3322 | 0.960 / 0.148 / 0.960 |
+| `huatuo8` | 947 | 0.2615 | 0.2526 | 0.2743 | 0.936 / 0.856 / 0.964 |
+| `eu_v7` | 1388 | 0.3602 | **0.1526** | **0.3710** | 0.936 / 0.260 / 0.996 |
+| `qwen_grpo` | 8192 | 0.1065 | **0.4943** | 0.4936 | 0.176 / 1.000 / 0.996 |
+
+**Lectura.**
+
+- Con el arnés de A.6 tal cual, el presupuesto hunde a 4 de 5 modelos y rescata
+  al único que nunca cierra solo. Ese daño es el bug: con la fase 1 corregida
+  **ningún modelo pierde** (Δ entre −0.001 y +0.013) y `qwen_grpo` mantiene su
+  +0.39.
+- El daño no correlaciona con el largo del razonamiento. Lo que lo determina es
+  terminar antes de 2048 tokens. Bien implementado, el presupuesto solo ayuda, y
+  solo a quien no sabe cerrar.
+- **«El presupuesto forzado fabrica colapsos» no es un efecto del régimen.**
+  Esto corrige §GRPO-11 (sorpresa 1): el colapso de v7 sí es un artefacto, pero
+  de la implementación del presupuesto, no del presupuesto.
+
+**Erratas nuevas.**
+
+- HISTORIA §A.6 / §7.4 / §33 («al base le arregla la tarea y a los SFT se la
+  rompe»): la mitad «rompe» es el bug.
+- README de `higia-generacion-abierta` («el presupuesto forzado no es
+  neutral»).
+- Las filas de A.6 medidas con presupuesto (d03, v9, v7, control) están
+  afectadas en los documentos que cerraron solos. Solo la del base es fiable,
+  porque cierra solo en 0 de 250.
+
+**Decisión pendiente (no ejecutada).** Corregir `presupuesto_forzado()` en una
+versión nueva del arnés y volver a medir esas filas.
