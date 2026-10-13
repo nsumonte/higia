@@ -1,0 +1,76 @@
+# Experimento 5 — trayectoria del logit lens trilingüe en 6 checkpoints.
+# TODO resuelto: exp5_run.sh no toma ninguna decisión; si algo no calza con esto, aborta.
+# Fijado el 2026-10-12 en el preflight (sesión del exp. 4).
+
+protocolo:
+  decision: >-
+    RECOMPUTAR LOS 6 (GRPO incluidos). Los pkl publicados no son reutilizables
+    como referencia común: (1) el targets_trilingual.json de la tanda publicada
+    no está en ningún repo (vivía en el cluster) y se reconstruye; (2) los pkl de
+    julio de qwen_base/llama_base/llama_v2 son de otro protocolo (max_new 3072,
+    otro prompt, otro esquema de qid); (3) la generación pasa de HF a vLLM.
+    Comparabilidad > ahorro: los 6 salen del mismo pipeline, hardware y targets.
+  preguntas: EUNACOM original, 1229, prompts byte a byte de la tanda publicada
+  generacion: vLLM 0.31.0 greedy (temperature 0), max_new 1024 (= MAX_NEW de run_queue_grpo.sh)
+  elicitacion: "'\\n\\nRespuesta: (' con ids de letra de eval_vllm.build_letter_ids -> predictions_greedy.json"
+  lente: logit_lens_v2.compute_logit_lens_per_position (sin modificar), lid=None (= --skip_langid), max_subwords 1, baseline 200 pares seed 0
+  probe: probe_layerwise.py sin modificar, --max_subwords 1 --predictions_file --skip_out_lang (= run_probe_grpo.sh)
+  bandas_profundidad: [[0.0, 0.25], [0.25, 0.5], [0.5, 0.75], [0.75, 1.0]]   # capa normalizada l/(L-1); 1.0 = salida
+  idiomas: {es: p_es_target, en: p_en_target, otro: p_zh_target}             # "otro" = zh del probe trilingüe
+  veredicto:
+    legado: "verdict_flip_layer de probe_layerwise (1ª capa con P(elegida) > P(correcta)); solo definible si elegida != correcta"
+    fijacion: "min l tal que argmax_letra(l') == argmax_letra(final) para todo l' >= l (posición natural del veredicto)"
+    cambio: "argmax de letra no constante entre las capas con masa de letras >= 0.1"
+
+codigo:
+  repo_commit: cdd58ede581021a88a4a8f2c5d360e6d3bf40b30
+  sha256:
+    uq/probe_layerwise.py: 49f426d0538a3b1829e1a2fc4a6e9b5cc2816903ba4fef12099eb6ea63379bce
+    uq/logit_lens_v2.py: 9921fcb9fd82d18854c5fa64f7b8372f68bd9c5e95cf7e4efa5365ea387a93ea
+    uq/logit_lens.py: 2d7bcbfc1ee20f0f266d87050cc5f5d89d07b73294450d25b25cef79388a3e64
+
+insumos:   # generados por exp5_preparar.py desde nsumonte/higia-uq-hidden-states@4e829c3 + higia-uq-{qwen_base,llama_base,llama_v2}
+  dir: ~/higia_runs/exp5/insumos
+  questions_qwen.json: {n: 1229, sha256: 2d9db657ff01afe008b02621307ff496541d3789ad87235ded42a4123e399695}
+  questions_llama.json: {n: 1229, sha256: 4e8599c7588a26495267a2269e08f0e96447d1226a4518dbfb66066b9ac91314}
+  targets_qwen.json: {pares: 758, sha256: 81eb370cee2f88b6f698f96ebb6bfb773c45aa8bb9341f94382c9ca87ca330aa}
+  targets_llama.json: {pares: 668, sha256: 38c839b9af54d02e5ba1c7f59bf4406be7128b0a27db4e600e8530cae408fcd5}
+
+modelos:   # nodo: dónde corre; orden = orden de ejecución en ese nodo
+  - {id: base, familia: qwen, nodo: spark-60c3, ruta: ~/higia_runs/modelos/base,
+     hf: Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a,
+     config_sha256: d0883072e01861ed0b2d47be3c16c36a8e81c224c7ffaa310c6558fb3f932b05,
+     pesos_sha256: 704bfea6f4aab951896794fd206a47be66d4f3ee60a2dc2c6c0ee3abaa17ae0d}
+  - {id: control, familia: qwen, nodo: spark-60c3, ruta: ~/higia_runs/modelos/control,
+     hf: nsumonte/higia-qwen3.5-9b-sft-control@96a79cee0fde81315305aac9bd8e3faff69e9e3b,
+     config_sha256: d0883072e01861ed0b2d47be3c16c36a8e81c224c7ffaa310c6558fb3f932b05,
+     pesos_sha256: 6a7edbd8624ff8d17482747d8def793b301fc2d616e9643145b2de567aae9aa7}
+  - {id: qwen_grpo, familia: qwen, nodo: spark-60c3, ruta: ~/higia_runs/modelos/qwen_grpo,
+     hf: nsumonte/higia-qwen3.5-9b-grpo-es@5771c7229d9b07d951d31da024a65b083b6261d0,
+     config_sha256: dc864e5adc7e7dd075b30438bca0f9fb07d895d1daa93d35930081521d1bf327,
+     pesos_sha256: 1530cd4e8534ebc9629e4b0d127c265332434017e762fdd406ba980d5cb37fc3}
+  - {id: llama31_instruct, familia: llama, nodo: spark-cfea, ruta: ~/higia_runs/modelos/llama31_instruct,
+     hf: meta-llama/Llama-3.1-8B-Instruct@0e9e39f249a16976918f6564b8830bc894c89659,
+     config_sha256: 29e4c210b0d6ac178b16b2a255a568bdb23b581e50ca1ef6a6d071dd85704e6e,
+     pesos_sha256: 9e6aeb175fd9ef8d6fe12315136fc34977aaac178a3b4aefd6d453682d9a05dc}
+  - {id: llama_v2, familia: llama, nodo: spark-cfea, ruta: ~/higia_runs/modelos/llama_v2,
+     hf: nsumonte/higia-llama3.1-8b-medical-es-v2@58d5fbc3a5dd5cf25933e3645a366deaa981116b,
+     config_sha256: a389c4a227737f9fa04d61f4330298248d91a0aea0b5a7e206ad8f2e6cf5541e,
+     pesos_sha256: 2f4d0c997fb5243aa83a51cec1ae717c23e7dafaf338cff88edaa04ad6d7b412}
+  - {id: llama_grpo, familia: llama, nodo: spark-cfea, ruta: ~/higia_runs/modelos/llama_grpo,
+     hf: nsumonte/higia-llama3.1-8b-grpo-es@d490a4ca564735a3d9fda735f55362940d545122,
+     config_sha256: 973d082dc7fe11c78684658a565eb092de6775ad6b0d44871166f8032beb41c6,
+     pesos_sha256: b9744ac89946840169b4b09c7a22cf34d413a4fc08472b232bb3e712cb7d8d55}
+
+salidas_esperadas:   # por modelo, en ~/higia_runs/exp5/out/<id>/
+  gen.jsonl: 1229
+  predictions_greedy.json: 1229
+  greedy/*_gen.pkl.gz: 1229
+  veredicto.npz: ">= 1 (preguntas con letra de veredicto en el texto)"
+  probe_out/<id>/per_question.csv: 1229
+  probe_out/<id>/probe_arrays.npz: 1
+  final: [~/higia_runs/exp5/exp5_tabla.md, ~/higia_runs/exp5/bitacora_exp5_borrador.md]
+
+referencia_publicada:   # solo para el control de cambio de protocolo, no se mezcla
+  qwen_grpo: {tri_all_en_banda_0.75_1.0: probe_out/qwen_grpo/probe_arrays.npz, n_med_en_pct: 74.1}
+  llama_grpo: {n_med_es_pct: 92.0}
