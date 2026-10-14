@@ -2085,3 +2085,81 @@ por EOS sin marca. JSON_v2 queda en ≥ 244/250 en las 15 celdas.
   base le arregla la tarea y a los SFT se la rompe» pasa a «al base le arregla
   la tarea y a los SFT no les hace nada».
 - **Ficha de HF de v7:** corregir lo mismo.
+
+## §GRPO-20 — Prefill del razonamiento en MedQA-es (T7): la penalización del español se replica y es mayor que en EUNACOM (14-oct-2026)
+
+**Qué se corrió.** Repetimos el exp. 4 (§GRPO-13) sobre `medqa_es_original_formatted.json` completo (sha256 `d3d5a849…`, n = 1041), con `qwen_grpo` (octopus, pesos `1530cd4e…`) y `control` (pegasus, `6a7edbd8…`). Las tres condiciones son las mismas que en el exp. 4:
+
+- **A:** libre.
+- **B:** `<think>\nAnalicemos este caso paso a paso.`
+- **C:** `<think>\nLet's analyze this case step by step.`
+
+Parámetros: `eval_vllm.py` @cdd58ed sin modificar (sha256 `a05569a6…`), greedy, elicitación, `native`, `--max_new 4096`. Las 6 corridas terminaron con exit 0 y 1041 líneas cada una.
+
+**Archivos** (en `~/higia_runs/t7/`):
+
+- `cola_t7.sh`
+- `salida/*.meta`
+- `t7_analiza.py`, que reutiliza `idioma`, `escape` y `mcnemar` de `analiza_exp4.py`
+- `t7_prefill_medqa.md`
+- `t7_resumen.json`
+
+| modelo | A libre | B es | C en | B−A (McNemar p) | C−B (p) | acc terminadas A / B / C | NLL A / B / C | think es en B | escape en B |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `qwen_grpo` | 0.8646 | 0.8146 | 0.8655 | −0.0500 (1.5e-6) | +0.0509 (5.9e-6) | 0.938 / 0.864 / 0.950 | 2.59 / 4.09 / 2.45 | 99.4 % | 2.0 % |
+| `control` | 0.8742 | 0.8367 | 0.8732 | −0.0375 (2.7e-4) | +0.0365 (2.9e-4) | 0.974 / 0.943 / 0.971 | 1.99 / 2.84 / 2.10 | 87.0 % | 21.1 % |
+
+El exp. 4 (EUNACOM) dio B−A = −0.0195 (p 0.020) en qwen_grpo y −0.0236 (p 0.002) en control.
+
+**Control de terminación.** B termina más que A, porque los razonamientos son más cortos: 0.892 contra 0.799 en qwen_grpo. Restringido a las preguntas que terminaron en A y en B, la caída se mantiene:
+
+- **qwen_grpo:** 0.939 → 0.910, con 28/5 discordantes (p = 6.6e-5).
+- **control:** 0.980 → 0.966, con 8/0 discordantes (p = 0.008).
+
+**Lectura.** El hallazgo «razonar en español cuesta exactitud» queda blindado: se replica en un segundo benchmark, con un efecto 2–2.5 veces mayor, y no es un efecto de truncamiento. Retomar el razonamiento en inglés devuelve la exactitud de A (C−A = ±0.001). Además, qwen_grpo sigue el prefill español mejor que control (escape 2 % contra 21 %) y paga más por hacerlo.
+
+**Frase para el paper:** «Forzar el razonamiento en español reduce la exactitud también en MedQA-es (n = 1041): −5,0 puntos en el modelo GRPO y −3,8 en el control (McNemar p < 0,001 en ambos), con un efecto mayor que en EUNACOM. Retomar el razonamiento en inglés anula la caída, y esta persiste al restringirse a las respuestas que terminaron en ambas condiciones.»
+
+## §GRPO-21 — Logit lens con targets limpios (T5): el mapeo de ids del exp. 5 metía letras de alternativas y el espacio en los buckets; las lecturas cualitativas se sostienen y cambian las cifras (14-oct-2026)
+
+**Qué se hizo.** Rehicimos los targets trilingües desde cero, con procedencia:
+
+- **Fuentes.** Wikidata (ítems con MeSH, etiqueta y alias es/en/zh) filtrado por las ramas clínicas del árbol MeSH 2026 de NLM.
+- **Criterio.** Cada id del bucket debe ser una palabra completa de un token en el tokenizer de la familia. Se excluyen cognados e ids compartidos, y se verificó que es∩en∩zh = ∅.
+- **Resultado.** Qwen: 69 pares (99 / 159 / 54 ids). Llama: 16 pares (26 / 46 / 8 ids).
+- **Archivos.** `uq/t5/`: generador `construir_targets_v2.py`, JSON con campo `provenance`, `fuente/` con sus sha256 y `t5_config.yaml` con los hashes.
+
+Re-corrimos el lens (`t5_lens.py`) sobre las mismas generaciones del exp. 5: 1229 preguntas por checkpoint en los 6 checkpoints. En una sola pasada se calculan tres conjuntos:
+
+- **v2:** los targets nuevos.
+- **viejo1:** los pares reconstruidos del exp. 5, solo con el id principal.
+- **viejo:** el exp. 5 tal cual.
+
+**Control.** El conjunto «viejo» reproduce el exp. 5 con |Δ| = 0.000.
+
+**Contaminación del exp. 5.** `logit_lens_v2.load_targets_as_token_ids` agrega el primer token de cada variante aunque sea un fragmento. Por eso:
+
+- Los buckets es/en del exp. 5 contenían las letras A–E y palabras funcionales. Los ids dominantes eran ' de', ' la', ' the', ' of', 'mente'.
+- El bucket zh contenía el espacio (id 220), que se llevaba el 61–92 % de su masa.
+
+El arnés no se modificó. La corrección está en los targets y en el conteo propio.
+
+**Lecturas** (detalle en `~/higia_runs/t5/t5_lens_limpio.md`):
+
+| lectura | viejo (exp. 5) | v2 | veredicto |
+|---|---|---|---|
+| control ≡ qwen_grpo | ±0.4 en bandas | |Δ| máx 0.12 / 0.40 / 0.03 en la grilla | blindado |
+| Llama: el SFT baja el inglés profundo | 27.2 → 13.3 (grpo 13.4) | 18.2 → 5.2 (grpo 5.7) | blindado en dirección; la cifra cambia |
+| llama_grpo, 13.4 contra 8.0 publicado | — | viejo1 9.8; v2 5.7 | 3.6 de los 5.4 puntos de diferencia eran fragmentos del mapeo |
+| Qwen, es en la salida | 24–27 | 7.9–9.3 | «el español aparece en la salida» se debilita: ⅔ eran letras y fragmentos |
+| Qwen, en en la banda 0.75–1 | 43.3 / 50.0 / 49.9 | 55.8 / 65.9 / 65.9 | el inglés domina más todavía |
+| zh | 0.1–4.0 «no interpretable» | ≤ 0.2 en los entrenados; 1.8 en el Qwen base | interpretado: casi vacío |
+
+**Chequeo de frecuencia.** El criterio de «ningún id > 1 % del bucket» no se puede cumplir con 8–159 ids, porque incluso un reparto uniforme lo supera. Lo reemplazamos por dos verificaciones:
+
+- **Id dominante:** debe ser una palabra clínica, y lo es en todos los buckets v2.
+- **Robustez:** las conclusiones deben resistir quitar el top-1 y los top-3 de cada bucket. Se sostienen en Qwen (4.7/95.0/0.3 en control y qwen_grpo) y en el contraste SFT de Llama (es 59.6 % → 78.2 % sin los top-3).
+
+**Limitación.** Llama v2 tiene solo 16 pares, porque pocas palabras médicas en español son un solo token en su tokenizer, y ' trauma' se lleva el 33–52 % del bucket es. Por eso las cifras absolutas de Llama son frágiles; los contrastes entre sus tres checkpoints no.
+
+**Pendiente para el texto.** Si el paper o la HISTORIA citan «27.2 → 13.3», «24–27 % de es en la salida» o «zh = otro», hay que reemplazarlos por las cifras v2.

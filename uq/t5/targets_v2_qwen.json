@@ -1,0 +1,1610 @@
+{
+"provenance": {
+"version": "targets_v2",
+"familia": "qwen",
+"fuente": "Wikidata (SPARQL, query.wikidata.org): ítems con P486 (MeSH descriptor ID) y rdfs:label es/en/zh. Dominio: números de árbol de NLM MeSH 2026 (desc2026.gz, nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/)",
+"consultas": {
+"wd_label_L.csv": "SELECT ?i ?mesh ?l WHERE { ?i wdt:P486 ?mesh . ?i rdfs:label ?l FILTER(lang(?l)=\"L\") }",
+"wd_alias_L.csv": "SELECT ?i ?mesh ?a WHERE { ?i wdt:P486 ?mesh . ?i skos:altLabel ?a FILTER(lang(?a)=\"L\") }"
+},
+"fecha_descarga": "2026-10-14T12:32:31-03:00\n2026-10-14T13:06:11-03:00",
+"sha256_fuente": {
+"mesh2026_trees.csv": "559c8c0373879fa83398055d0297fb9b81a7f7233474eb8f6d1fcdf9053148f6",
+"wd_alias_en.csv": "44b6cab1e9b26d182f7aca6b341a4dda127ea3507dbd4b809f507b3f2ff576dd",
+"wd_alias_es.csv": "c6a02d7c8df1423a918075c8ef75175c8b3202ac4b152a1847250415fba68a23",
+"wd_alias_zh.csv": "7ea45404d743d846ff4ec1b8a109ab2cd32339944798451220101824c30d074f",
+"wd_label_en.csv": "1ab4b58f2363a0d731a0a286b1d24b0f3c96147001802460055593141e8fe845",
+"wd_label_es.csv": "57291a9581389c5c744e886de19493a75f5027fefbe900f5294d83bf64d49216",
+"wd_label_zh.csv": "b9726c6dad955165bf029ef5dbc002727e6037dbc1989dd5eb7435ab656dc910"
+},
+"criterio": [
+"dominio: árbol MeSH 2026 en A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A14, A15, A16, A17, C, D02, D03, D04, D05, D06, D08, D09, D10, D12, D13, D23, D25, D26, D27, E01, E02, E03, E04, E06, F03; y ninguno en I, J, K, L, V, Z",
+"forma: una palabra, solo letras, sin siglas; es/en en minúsculas; es≠en y sin id compartido; ≥3 letras (etiqueta) o ≥4 (alias); fuera las palabras funcionales (lista VACIAS)",
+"tokenización: forma principal (es/en ' w', zh 'w') = 1 token; de las demás variantes del arnés (es/en 'w',' W','W'; zh ' w') solo entran las que son 1 token (nunca un trozo)",
+"disyunción: ningún id en dos buckets (es∩en∩zh = ∅ y de a dos)",
+"dedup: un id en un solo par por bucket"
+],
+"mapeo_a_ids": "ids = token único de cada variante que es palabra completa, con el tokenizer de la familia (verificado idéntico en todos los checkpoints de la familia). NO se usa logit_lens_v2.load_targets_as_token_ids (mete trozos: letras A–E, espacio id 220); t5_lens.py arma targets_info desde es_ids/en_ids/zh_ids de este archivo",
+"tokenizers": {
+"/home/nisumonte/higia_runs/modelos/base": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+"/home/nisumonte/higia_runs/modelos/control": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+"/home/nisumonte/higia_runs/modelos/qwen_grpo": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"
+},
+"descartes": {
+"0_sin_es_o_en": 20119,
+"1_sin_arbol_clinico": 10085,
+"1_tambien_en_arbol_no_clinico": 185,
+"2_cognado_identico": 45,
+"2_forma_es_en": 4861,
+"3_es_o_en_no_es_un_token": 4109,
+"3_sin_zh_de_1_token_(par_se_conserva)": 15
+},
+"tamano": {
+"pares": 69,
+"pares_con_zh": 54,
+"ids_es": 99,
+"ids_en": 159,
+"ids_zh": 54,
+"por_arbol": {
+"C": 13,
+"A14": 3,
+"D23": 1,
+"A07": 1,
+"A08": 3,
+"A17": 3,
+"A01": 10,
+"A04": 2,
+"A09": 2,
+"A11": 4,
+"A12": 1,
+"A15": 1,
+"D12": 2,
+"E04": 1,
+"A05": 2,
+"A03": 2,
+"A10": 2,
+"D09": 1,
+"E01": 6,
+"D26": 4,
+"D05": 1,
+"D02": 3,
+"D03": 2,
+"D10": 4,
+"D04": 1,
+"E02": 7,
+"A02": 1,
+"F03": 1
+}
+},
+"generador": {
+"script": "uq/t5/construir_targets_v2.py",
+"sha256": "5fdb329cbc2aceb28fb77fa38d0d7032ed91a004621d1e185421816e4effb8a1"
+}
+},
+"targets": [
+{
+"qid": "Q4",
+"mesh": "D003643",
+"arbol": [
+"C"
+],
+"es": "muerte",
+"en": "death",
+"zh": [
+"死亡"
+],
+"es_ids": [
+175636
+],
+"en_ids": [
+4397,
+15443,
+37960,
+59822
+],
+"zh_ids": [
+100628
+]
+},
+{
+"qid": "Q553",
+"mesh": "D014070",
+"arbol": [
+"A14"
+],
+"es": "dientes",
+"en": "tooth",
+"zh": [
+"牙齿"
+],
+"es_ids": [
+218424
+],
+"en_ids": [
+24695,
+79556
+],
+"zh_ids": [
+109194
+]
+},
+{
+"qid": "Q706",
+"mesh": "D002118",
+"arbol": [
+"D23"
+],
+"es": "calcio",
+"en": "calcium",
+"zh": [
+"钙"
+],
+"es_ids": [
+180620,
+217893
+],
+"en_ids": [
+33474,
+91724
+],
+"zh_ids": [
+101181
+]
+},
+{
+"qid": "Q1072",
+"mesh": "D006321",
+"arbol": [
+"A07"
+],
+"es": "corazón",
+"en": "heart",
+"zh": [
+"心脏"
+],
+"es_ids": [
+177874
+],
+"en_ids": [
+4593,
+17207,
+17429,
+43870
+],
+"zh_ids": [
+104332
+]
+},
+{
+"qid": "Q1073",
+"mesh": "D001921",
+"arbol": [
+"A08"
+],
+"es": "cerebro",
+"en": "brain",
+"zh": [
+"脑"
+],
+"es_ids": [
+208598
+],
+"en_ids": [
+7853,
+29329,
+51278,
+62879
+],
+"zh_ids": [
+97087
+]
+},
+{
+"qid": "Q1074",
+"mesh": "D012867",
+"arbol": [
+"A17"
+],
+"es": "piel",
+"en": "skin",
+"zh": [
+"皮膚"
+],
+"es_ids": [
+42766,
+78058
+],
+"en_ids": [
+6574,
+26087,
+34985,
+35955
+],
+"zh_ids": [
+111614
+]
+},
+{
+"qid": "Q7363",
+"mesh": "D009666",
+"arbol": [
+"A01",
+"A04",
+"A09"
+],
+"es": "nariz",
+"en": "nose",
+"zh": [
+"鼻"
+],
+"es_ids": [
+229726
+],
+"en_ids": [
+18563,
+88947,
+204366
+],
+"zh_ids": [
+97614
+]
+},
+{
+"qid": "Q7868",
+"mesh": "D002477",
+"arbol": [
+"A11"
+],
+"es": "célula",
+"en": "cell",
+"zh": [
+"细胞"
+],
+"es_ids": [
+239789
+],
+"en_ids": [
+2691,
+3479,
+5691,
+13571
+],
+"zh_ids": [
+98858
+]
+},
+{
+"qid": "Q7873",
+"mesh": "D001769",
+"arbol": [
+"A12",
+"A15"
+],
+"es": "sangre",
+"en": "blood",
+"zh": [
+"血液"
+],
+"es_ids": [
+183964
+],
+"en_ids": [
+6340,
+19459,
+48323,
+49752
+],
+"zh_ids": [
+101872
+]
+},
+{
+"qid": "Q7886",
+"mesh": "D008168",
+"arbol": [
+"A04"
+],
+"es": "pulmon",
+"en": "lung",
+"zh": [
+"肺"
+],
+"es_ids": [
+225527
+],
+"en_ids": [
+19997,
+36696,
+74594
+],
+"zh_ids": [
+97964
+]
+},
+{
+"qid": "Q8054",
+"mesh": "D011506",
+"arbol": [
+"D12"
+],
+"es": "proteína",
+"en": "protein",
+"zh": [
+"蛋白质"
+],
+"es_ids": [
+231274
+],
+"en_ids": [
+12465,
+46763,
+75776
+],
+"zh_ids": [
+109184
+]
+},
+{
+"qid": "Q8452",
+"mesh": "D000028",
+"arbol": [
+"E04"
+],
+"es": "aborto",
+"en": "abortion",
+"zh": [
+"人流"
+],
+"es_ids": [
+227620
+],
+"en_ids": [
+19494
+],
+"zh_ids": [
+105450
+]
+},
+{
+"qid": "Q9612",
+"mesh": "D014599",
+"arbol": [
+"A05"
+],
+"es": "matriz",
+"en": "uterus",
+"zh": [
+"子宫"
+],
+"es_ids": [
+50868
+],
+"en_ids": [
+81640
+],
+"zh_ids": [
+102129
+]
+},
+{
+"qid": "Q9614",
+"mesh": "D014059",
+"arbol": [
+"A03",
+"A14"
+],
+"es": "lengua",
+"en": "tongue",
+"zh": [
+"舌"
+],
+"es_ids": [
+201448
+],
+"en_ids": [
+23684
+],
+"zh_ids": [
+100316
+]
+},
+{
+"qid": "Q9625",
+"mesh": "D011467",
+"arbol": [
+"A05",
+"A10"
+],
+"es": "prostata",
+"en": "prostate",
+"zh": [
+"前列腺"
+],
+"es_ids": [
+214975
+],
+"en_ids": [
+44802
+],
+"zh_ids": [
+105002
+]
+},
+{
+"qid": "Q9633",
+"mesh": "D009333",
+"arbol": [
+"A01"
+],
+"es": "cuello",
+"en": "neck",
+"zh": [
+"頸"
+],
+"es_ids": [
+211784
+],
+"en_ids": [
+12603,
+41536,
+60240
+],
+"zh_ids": [
+108057
+]
+},
+{
+"qid": "Q9635",
+"mesh": "D009055",
+"arbol": [
+"A01",
+"A03",
+"A14"
+],
+"es": "boca",
+"en": "mouth",
+"zh": [
+"口腔"
+],
+"es_ids": [
+92879,
+95152
+],
+"en_ids": [
+10463,
+31595,
+62955
+],
+"zh_ids": [
+100874
+]
+},
+{
+"qid": "Q11002",
+"mesh": "D000073893",
+"arbol": [
+"D09"
+],
+"es": "azúcar",
+"en": "sugar",
+"zh": [
+"糖"
+],
+"es_ids": [
+201867
+],
+"en_ids": [
+12781,
+29904,
+80537
+],
+"zh_ids": [
+97307
+]
+},
+{
+"qid": "Q11633",
+"mesh": "D010781",
+"arbol": [
+"E01"
+],
+"es": "fotografía",
+"en": "photography",
+"zh": [
+"攝影"
+],
+"es_ids": [
+207710
+],
+"en_ids": [
+23009,
+38716
+],
+"zh_ids": [
+105640
+]
+},
+{
+"qid": "Q15807",
+"mesh": "D005528",
+"arbol": [
+"A01"
+],
+"es": "pie",
+"en": "foot",
+"zh": [
+"脚"
+],
+"es_ids": [
+4208,
+19667,
+38668,
+68865
+],
+"en_ids": [
+4330,
+5166,
+15001,
+40441
+],
+"zh_ids": [
+97141
+]
+},
+{
+"qid": "Q26100",
+"mesh": "D013535",
+"arbol": [
+"D26"
+],
+"es": "suspensión",
+"en": "suspension",
+"zh": [],
+"es_ids": [
+225971
+],
+"en_ids": [
+23538,
+86913
+],
+"zh_ids": []
+},
+{
+"qid": "Q28472",
+"mesh": "D006197",
+"arbol": [
+"A17"
+],
+"es": "pelo",
+"en": "hair",
+"zh": [
+"毛"
+],
+"es_ids": [
+26633,
+202739
+],
+"en_ids": [
+6655,
+24879,
+48926,
+67332
+],
+"zh_ids": [
+97008
+]
+},
+{
+"qid": "Q33767",
+"mesh": "D006225",
+"arbol": [
+"A01"
+],
+"es": "mano",
+"en": "hand",
+"zh": [
+"手"
+],
+"es_ids": [
+54070,
+166762,
+200940
+],
+"en_ids": [
+1375,
+2239,
+8274,
+10346
+],
+"zh_ids": [
+95996
+]
+},
+{
+"qid": "Q35805",
+"mesh": "D003371",
+"arbol": [
+"C"
+],
+"es": "tos",
+"en": "cough",
+"zh": [
+"咳嗽"
+],
+"es_ids": [
+41166,
+66957,
+201039
+],
+"en_ids": [
+38288
+],
+"zh_ids": [
+109863
+]
+},
+{
+"qid": "Q35869",
+"mesh": "D001249",
+"arbol": [
+"C"
+],
+"es": "asma",
+"en": "asthma",
+"zh": [
+"哮喘"
+],
+"es_ids": [
+21872,
+244477
+],
+"en_ids": [
+48840
+],
+"zh_ids": [
+116464
+]
+},
+{
+"qid": "Q37017",
+"mesh": "D005145",
+"arbol": [
+"A01"
+],
+"es": "cara",
+"en": "face",
+"zh": [
+"臉"
+],
+"es_ids": [
+45367,
+76216,
+179109,
+195947
+],
+"en_ids": [
+1509,
+3460,
+15802,
+18036
+],
+"zh_ids": [
+99359
+]
+},
+{
+"qid": "Q37681",
+"mesh": "D047011",
+"arbol": [
+"D05",
+"D12"
+],
+"es": "seda",
+"en": "silk",
+"zh": [
+"丝绸"
+],
+"es_ids": [
+189604
+],
+"en_ids": [
+38620,
+49317
+],
+"zh_ids": [
+105829
+]
+},
+{
+"qid": "Q40260",
+"mesh": "D002467",
+"arbol": [
+"A11"
+],
+"es": "nucleo",
+"en": "nucleus",
+"zh": [],
+"es_ids": [
+246331
+],
+"en_ids": [
+59433
+],
+"zh_ids": []
+},
+{
+"qid": "Q40397",
+"mesh": "D014024",
+"arbol": [
+"A10"
+],
+"es": "tejido",
+"en": "tissue",
+"zh": [
+"组织"
+],
+"es_ids": [
+210543
+],
+"en_ids": [
+19242
+],
+"zh_ids": [
+96809
+]
+},
+{
+"qid": "Q41055",
+"mesh": "D005546",
+"arbol": [
+"A01"
+],
+"es": "frente",
+"en": "forehead",
+"zh": [
+"额头"
+],
+"es_ids": [
+54825,
+201576
+],
+"en_ids": [
+49530
+],
+"zh_ids": [
+117601
+]
+},
+{
+"qid": "Q41576",
+"mesh": "D003042",
+"arbol": [
+"D02",
+"D03"
+],
+"es": "coca",
+"en": "cocaine",
+"zh": [],
+"es_ids": [
+60739,
+199860
+],
+"en_ids": [
+36767
+],
+"zh_ids": []
+},
+{
+"qid": "Q42165",
+"mesh": "D002081",
+"arbol": [
+"A01"
+],
+"es": "culo",
+"en": "bottom",
+"zh": [
+"臀"
+],
+"es_ids": [
+61246,
+62223
+],
+"en_ids": [
+5445,
+10952,
+14430,
+24917
+],
+"zh_ids": [
+103253
+]
+},
+{
+"qid": "Q42329",
+"mesh": "D014935",
+"arbol": [
+"A17"
+],
+"es": "lana",
+"en": "wool",
+"zh": [
+"羊毛"
+],
+"es_ids": [
+91515,
+232273
+],
+"en_ids": [
+37260,
+44758
+],
+"zh_ids": [
+117843
+]
+},
+{
+"qid": "Q42962",
+"mesh": "D009821",
+"arbol": [
+"D10"
+],
+"es": "aceite",
+"en": "oil",
+"zh": [
+"油"
+],
+"es_ids": [
+180073
+],
+"en_ids": [
+5415,
+15070,
+71305,
+74280
+],
+"zh_ids": [
+96513
+]
+},
+{
+"qid": "Q43054",
+"mesh": "D009474",
+"arbol": [
+"A08",
+"A11"
+],
+"es": "neuronal",
+"en": "neuron",
+"zh": [
+"神经元"
+],
+"es_ids": [
+75616
+],
+"en_ids": [
+46674
+],
+"zh_ids": [
+130361
+]
+},
+{
+"qid": "Q43656",
+"mesh": "D002784",
+"arbol": [
+"D04",
+"D10"
+],
+"es": "colesterol",
+"en": "cholesterol",
+"zh": [
+"胆固醇"
+],
+"es_ids": [
+245188
+],
+"en_ids": [
+36731
+],
+"zh_ids": [
+115311
+]
+},
+{
+"qid": "Q69488",
+"mesh": "D018817",
+"arbol": [
+"D02"
+],
+"es": "cristal",
+"en": "adam",
+"zh": [],
+"es_ids": [
+191329,
+240165
+],
+"en_ids": [
+14601,
+36331,
+47324,
+49238
+],
+"zh_ids": []
+},
+{
+"qid": "Q81938",
+"mesh": "D010146",
+"arbol": [
+"C"
+],
+"es": "dolor",
+"en": "pain",
+"zh": [
+"疼痛"
+],
+"es_ids": [
+22915
+],
+"en_ids": [
+6437,
+33323,
+88464
+],
+"zh_ids": [
+108683
+]
+},
+{
+"qid": "Q103230",
+"mesh": "D004987",
+"arbol": [
+"D02"
+],
+"es": "eter",
+"en": "ethers",
+"zh": [
+"醚"
+],
+"es_ids": [
+1356,
+197395
+],
+"en_ids": [
+91837
+],
+"zh_ids": [
+108177
+]
+},
+{
+"qid": "Q124695",
+"mesh": "D014885",
+"arbol": [
+"D10"
+],
+"es": "cera",
+"en": "wax",
+"zh": [
+"蜡"
+],
+"es_ids": [
+199203,
+237698
+],
+"en_ids": [
+34830,
+73154
+],
+"zh_ids": [
+103007
+]
+},
+{
+"qid": "Q127980",
+"mesh": "D005223",
+"arbol": [
+"D10"
+],
+"es": "grasa",
+"en": "fat",
+"zh": [
+"脂肪"
+],
+"es_ids": [
+214480
+],
+"en_ids": [
+8400,
+24543,
+42714,
+66140
+],
+"zh_ids": [
+101824
+]
+},
+{
+"qid": "Q133279",
+"mesh": "D001415",
+"arbol": [
+"A01"
+],
+"es": "espalda",
+"en": "back",
+"zh": [
+"背"
+],
+"es_ids": [
+213457
+],
+"en_ids": [
+1142,
+1371,
+3581,
+6627
+],
+"zh_ids": [
+96920
+]
+},
+{
+"qid": "Q133780",
+"mesh": "D010930",
+"arbol": [
+"C"
+],
+"es": "peste",
+"en": "plague",
+"zh": [],
+"es_ids": [
+183674
+],
+"en_ids": [
+52612
+],
+"zh_ids": []
+},
+{
+"qid": "Q147298",
+"mesh": "D017949",
+"arbol": [
+"A08",
+"A09",
+"A11"
+],
+"es": "conos",
+"en": "cone",
+"zh": [],
+"es_ids": [
+156071
+],
+"en_ids": [
+21474,
+44866,
+56132
+],
+"zh_ids": []
+},
+{
+"qid": "Q162297",
+"mesh": "D006920",
+"arbol": [
+"E02"
+],
+"es": "higiene",
+"en": "hygiene",
+"zh": [],
+"es_ids": [
+200724
+],
+"en_ids": [
+50209
+],
+"zh_ids": []
+},
+{
+"qid": "Q166231",
+"mesh": "D007239",
+"arbol": [
+"C"
+],
+"es": "infección",
+"en": "infection",
+"zh": [
+"感染"
+],
+"es_ids": [
+239392
+],
+"en_ids": [
+18303
+],
+"zh_ids": [
+98461
+]
+},
+{
+"qid": "Q178061",
+"mesh": "D012769",
+"arbol": [
+"C"
+],
+"es": "choque",
+"en": "shock",
+"zh": [
+"休克"
+],
+"es_ids": [
+216414
+],
+"en_ids": [
+10439,
+45414,
+83559
+],
+"zh_ids": [
+127821
+]
+},
+{
+"qid": "Q178492",
+"mesh": "D011884",
+"arbol": [
+"A02"
+],
+"es": "radio",
+"en": "radius",
+"zh": [],
+"es_ids": [
+8619,
+12273,
+13096,
+27287
+],
+"en_ids": [
+8031,
+10264,
+25862,
+39115
+],
+"zh_ids": []
+},
+{
+"qid": "Q179405",
+"mesh": "D012018",
+"arbol": [
+"E01"
+],
+"es": "refleja",
+"en": "reflex",
+"zh": [
+"反射"
+],
+"es_ids": [
+240460
+],
+"en_ids": [
+31581,
+90177
+],
+"zh_ids": [
+110400
+]
+},
+{
+"qid": "Q179630",
+"mesh": "D013577",
+"arbol": [
+"C"
+],
+"es": "síndrome",
+"en": "syndrome",
+"zh": [
+"综合征"
+],
+"es_ids": [
+242313
+],
+"en_ids": [
+26454,
+54502
+],
+"zh_ids": [
+114319
+]
+},
+{
+"qid": "Q179661",
+"mesh": "D013812",
+"arbol": [
+"E02"
+],
+"es": "terapia",
+"en": "therapy",
+"zh": [
+"疗法"
+],
+"es_ids": [
+179907,
+180806,
+226603
+],
+"en_ids": [
+14631,
+37750,
+44134
+],
+"zh_ids": [
+110521
+]
+},
+{
+"qid": "Q182593",
+"mesh": "D007088",
+"arbol": [
+"C"
+],
+"es": "ilusión",
+"en": "illusion",
+"zh": [
+"错觉"
+],
+"es_ids": [
+237329
+],
+"en_ids": [
+39472,
+78364
+],
+"zh_ids": [
+130075
+]
+},
+{
+"qid": "Q192995",
+"mesh": "D014611",
+"arbol": [
+"E02"
+],
+"es": "vacunación",
+"en": "vaccination",
+"zh": [],
+"es_ids": [
+246765
+],
+"en_ids": [
+44528
+],
+"zh_ids": []
+},
+{
+"qid": "Q193078",
+"mesh": "D014947",
+"arbol": [
+"C"
+],
+"es": "trauma",
+"en": "injury",
+"zh": [
+"伤害"
+],
+"es_ids": [
+28911
+],
+"en_ids": [
+10577,
+62878
+],
+"zh_ids": [
+99554
+]
+},
+{
+"qid": "Q211159",
+"mesh": "D006119",
+"arbol": [
+"A01"
+],
+"es": "ingle",
+"en": "groin",
+"zh": [],
+"es_ids": [
+2104,
+185213
+],
+"en_ids": [
+94401
+],
+"zh_ids": []
+},
+{
+"qid": "Q327651",
+"mesh": "D001494",
+"arbol": [
+"E02"
+],
+"es": "baño",
+"en": "bathing",
+"zh": [
+"洗澡"
+],
+"es_ids": [
+176356
+],
+"en_ids": [
+69951
+],
+"zh_ids": [
+111157
+]
+},
+{
+"qid": "Q332428",
+"mesh": "D050177",
+"arbol": [
+"C",
+"E01"
+],
+"es": "gordura",
+"en": "overweight",
+"zh": [
+"超重"
+],
+"es_ids": [
+222219
+],
+"en_ids": [
+47504
+],
+"zh_ids": [
+145405
+]
+},
+{
+"qid": "Q407857",
+"mesh": "D012431",
+"arbol": [
+"D03"
+],
+"es": "rutina",
+"en": "rutin",
+"zh": [],
+"es_ids": [
+230869
+],
+"en_ids": [
+181172
+],
+"zh_ids": []
+},
+{
+"qid": "Q476112",
+"mesh": "D001827",
+"arbol": [
+"E01"
+],
+"es": "talla",
+"en": "stature",
+"zh": [
+"身高"
+],
+"es_ids": [
+239235
+],
+"en_ids": [
+74003
+],
+"zh_ids": [
+110360
+]
+},
+{
+"qid": "Q617079",
+"mesh": "D002137",
+"arbol": [
+"C"
+],
+"es": "piedra",
+"en": "calculus",
+"zh": [
+"结石"
+],
+"es_ids": [
+195525
+],
+"en_ids": [
+79817
+],
+"zh_ids": [
+113300
+]
+},
+{
+"qid": "Q640448",
+"mesh": "D007262",
+"arbol": [
+"E02"
+],
+"es": "infusion",
+"en": "drip",
+"zh": [],
+"es_ids": [
+67830
+],
+"en_ids": [
+70038
+],
+"zh_ids": []
+},
+{
+"qid": "Q671776",
+"mesh": "D009155",
+"arbol": [
+"C",
+"F03"
+],
+"es": "muda",
+"en": "mute",
+"zh": [],
+"es_ids": [
+173906,
+211926
+],
+"en_ids": [
+50461,
+51433
+],
+"zh_ids": []
+},
+{
+"qid": "Q780294",
+"mesh": "D000067029",
+"arbol": [
+"E01"
+],
+"es": "aspecto",
+"en": "looks",
+"zh": [
+"外貌"
+],
+"es_ids": [
+179388
+],
+"en_ids": [
+5686,
+40427,
+56757,
+91020
+],
+"zh_ids": [
+126462
+]
+},
+{
+"qid": "Q861974",
+"mesh": "D004038",
+"arbol": [
+"E02"
+],
+"es": "dieta",
+"en": "diet",
+"zh": [],
+"es_ids": [
+64598,
+231539
+],
+"en_ids": [
+9673,
+25376,
+90607
+],
+"zh_ids": []
+},
+{
+"qid": "Q1674502",
+"mesh": "D010356",
+"arbol": [
+"E02"
+],
+"es": "aislamiento",
+"en": "isolation",
+"zh": [
+"隔離"
+],
+"es_ids": [
+240805
+],
+"en_ids": [
+29310
+],
+"zh_ids": [
+125071
+]
+},
+{
+"qid": "Q2908004",
+"mesh": "D011208",
+"arbol": [
+"D26"
+],
+"es": "polvo",
+"en": "powder",
+"zh": [
+"粉末"
+],
+"es_ids": [
+199846
+],
+"en_ids": [
+16232,
+42210
+],
+"zh_ids": [
+113392
+]
+},
+{
+"qid": "Q5447188",
+"mesh": "D012996",
+"arbol": [
+"D26"
+],
+"es": "solución",
+"en": "solution",
+"zh": [
+"溶液"
+],
+"es_ids": [
+179516
+],
+"en_ids": [
+6093,
+12121,
+35621,
+47796
+],
+"zh_ids": [
+102098
+]
+},
+{
+"qid": "Q10268802",
+"mesh": "D013287",
+"arbol": [
+"D26"
+],
+"es": "drogas",
+"en": "dope",
+"zh": [
+"毒品"
+],
+"es_ids": [
+186159
+],
+"en_ids": [
+88167
+],
+"zh_ids": [
+111363
+]
+},
+{
+"qid": "Q16644043",
+"mesh": "D003933",
+"arbol": [
+"E01"
+],
+"es": "diagnóstico",
+"en": "diagnosis",
+"zh": [],
+"es_ids": [
+187460
+],
+"en_ids": [
+22267,
+91094
+],
+"zh_ids": []
+}
+]
+}

@@ -1,0 +1,20 @@
+# T5 (tanda P1) — logit lens trilingüe con targets v2 (palabra completa, con procedencia).
+# Arnés: eval/lens reutiliza uq/logit_lens_v2.py (detect_medical_tokens, _get_final_norm) sin modificar;
+# generación reutilizada del exp. 5 (uq/exp5/exp5_config.yaml, gen.jsonl greedy max_new 1024).
+fecha: 2026-10-14
+generador:
+  construir_targets_v2.py: 5fdb329cbc2aceb28fb77fa38d0d7032ed91a004621d1e185421816e4effb8a1
+targets:
+  targets_v2_qwen.json: {sha256: c2256a0a1ac8637bb25400519c9ea7a4e602f657620065cbccc8ce266d364312, pares: 69, con_zh: 54, ids_es: 99, ids_en: 159, ids_zh: 54}
+  targets_v2_llama.json: {sha256: a05a56dc4d6148126708321472503677eb44e212b01bedfa5d68fc8080a5d487, pares: 16, con_zh: 7, ids_es: 26, ids_en: 46, ids_zh: 8}
+fuentes:   # sha256 en fuente/sha256.txt; desc2026.gz de NLM no se versiona (ver fuente/nlm_mesh2026.txt)
+  wikidata: "SPARQL query.wikidata.org, ítems con P486 (MeSH), rdfs:label y skos:altLabel es/en/zh — 2026-10-14"
+  mesh: "NLM MeSH 2026 desc2026.gz sha256 ccd4d0d33bebfd4c836a59e7dd0c635b1d4e20c4f5a6abc55e2eb0ba4c8716dd"
+codigo:
+  t5_lens.py: e7896e12b3fdf0d42f839b27dd6270e4cfd04c53cb02121671c027a55c84d94a
+  t5_tabla.py: 80f446dd2cfbd48efdb8163589818e6548835835e2353f37fd1eb28ce8cbf4d4
+checkpoints:   # sha256 de pesos (cabecera en el log de cola_p1)
+  qwen: [base 704bfea6f4aa…, control 6a7edbd8624f…, qwen_grpo 1530cd4e8534…]
+  llama: [llama31_instruct 9e6aeb175fd9…, llama_v2 2f4d0c997fb5…, llama_grpo b9744ac89946…]
+salidas: "~/higia_runs/t5/out/<modelo>/{t5_acum.npz, t5_por_pregunta.jsonl} (1229 líneas c/u)"
+control: "conjunto 'viejo' = exp. 5 recalculado; |Δ| máximo en la grilla = 0.000 en los 6 checkpoints"

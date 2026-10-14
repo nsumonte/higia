@@ -1,0 +1,411 @@
+{
+"provenance": {
+"version": "targets_v2",
+"familia": "llama",
+"fuente": "Wikidata (SPARQL, query.wikidata.org): ítems con P486 (MeSH descriptor ID) y rdfs:label es/en/zh. Dominio: números de árbol de NLM MeSH 2026 (desc2026.gz, nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/)",
+"consultas": {
+"wd_label_L.csv": "SELECT ?i ?mesh ?l WHERE { ?i wdt:P486 ?mesh . ?i rdfs:label ?l FILTER(lang(?l)=\"L\") }",
+"wd_alias_L.csv": "SELECT ?i ?mesh ?a WHERE { ?i wdt:P486 ?mesh . ?i skos:altLabel ?a FILTER(lang(?a)=\"L\") }"
+},
+"fecha_descarga": "2026-10-14T12:32:31-03:00\n2026-10-14T13:06:11-03:00",
+"sha256_fuente": {
+"mesh2026_trees.csv": "559c8c0373879fa83398055d0297fb9b81a7f7233474eb8f6d1fcdf9053148f6",
+"wd_alias_en.csv": "44b6cab1e9b26d182f7aca6b341a4dda127ea3507dbd4b809f507b3f2ff576dd",
+"wd_alias_es.csv": "c6a02d7c8df1423a918075c8ef75175c8b3202ac4b152a1847250415fba68a23",
+"wd_alias_zh.csv": "7ea45404d743d846ff4ec1b8a109ab2cd32339944798451220101824c30d074f",
+"wd_label_en.csv": "1ab4b58f2363a0d731a0a286b1d24b0f3c96147001802460055593141e8fe845",
+"wd_label_es.csv": "57291a9581389c5c744e886de19493a75f5027fefbe900f5294d83bf64d49216",
+"wd_label_zh.csv": "b9726c6dad955165bf029ef5dbc002727e6037dbc1989dd5eb7435ab656dc910"
+},
+"criterio": [
+"dominio: árbol MeSH 2026 en A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A14, A15, A16, A17, C, D02, D03, D04, D05, D06, D08, D09, D10, D12, D13, D23, D25, D26, D27, E01, E02, E03, E04, E06, F03; y ninguno en I, J, K, L, V, Z",
+"forma: una palabra, solo letras, sin siglas; es/en en minúsculas; es≠en y sin id compartido; ≥3 letras (etiqueta) o ≥4 (alias); fuera las palabras funcionales (lista VACIAS)",
+"tokenización: forma principal (es/en ' w', zh 'w') = 1 token; de las demás variantes del arnés (es/en 'w',' W','W'; zh ' w') solo entran las que son 1 token (nunca un trozo)",
+"disyunción: ningún id en dos buckets (es∩en∩zh = ∅ y de a dos)",
+"dedup: un id en un solo par por bucket"
+],
+"mapeo_a_ids": "ids = token único de cada variante que es palabra completa, con el tokenizer de la familia (verificado idéntico en todos los checkpoints de la familia). NO se usa logit_lens_v2.load_targets_as_token_ids (mete trozos: letras A–E, espacio id 220); t5_lens.py arma targets_info desde es_ids/en_ids/zh_ids de este archivo",
+"tokenizers": {
+"/home/nisumonte/higia_runs/modelos/llama31_instruct": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4",
+"/home/nisumonte/higia_runs/modelos/llama_v2": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b"
+},
+"descartes": {
+"0_sin_es_o_en": 20119,
+"1_sin_arbol_clinico": 10085,
+"1_tambien_en_arbol_no_clinico": 185,
+"2_cognado_identico": 43,
+"2_forma_es_en": 4861,
+"3_es_o_en_no_es_un_token": 4164,
+"3_sin_zh_de_1_token_(par_se_conserva)": 9
+},
+"tamano": {
+"pares": 16,
+"pares_con_zh": 7,
+"ids_es": 26,
+"ids_en": 46,
+"ids_zh": 8,
+"por_arbol": {
+"A17": 2,
+"A05": 1,
+"A01": 6,
+"A03": 1,
+"A14": 1,
+"A08": 1,
+"A11": 1,
+"C": 2,
+"A02": 1,
+"E02": 3
+}
+},
+"generador": {
+"script": "uq/t5/construir_targets_v2.py",
+"sha256": "5fdb329cbc2aceb28fb77fa38d0d7032ed91a004621d1e185421816e4effb8a1"
+}
+},
+"targets": [
+{
+"qid": "Q1074",
+"mesh": "D012867",
+"arbol": [
+"A17"
+],
+"es": "piel",
+"en": "skin",
+"zh": [
+"皮"
+],
+"es_ids": [
+45336,
+81946
+],
+"en_ids": [
+6930,
+28049,
+37282,
+38286
+],
+"zh_ids": [
+105871
+]
+},
+{
+"qid": "Q9612",
+"mesh": "D014599",
+"arbol": [
+"A05"
+],
+"es": "matriz",
+"en": "uterus",
+"zh": [],
+"es_ids": [
+53740
+],
+"en_ids": [
+85656
+],
+"zh_ids": []
+},
+{
+"qid": "Q9635",
+"mesh": "D009055",
+"arbol": [
+"A01",
+"A03",
+"A14"
+],
+"es": "boca",
+"en": "mouth",
+"zh": [],
+"es_ids": [
+97306,
+99657
+],
+"en_ids": [
+11013,
+33780,
+66255
+],
+"zh_ids": []
+},
+{
+"qid": "Q15807",
+"mesh": "D005528",
+"arbol": [
+"A01"
+],
+"es": "pie",
+"en": "foot",
+"zh": [
+"脚"
+],
+"es_ids": [
+4447,
+20898,
+41097,
+72384
+],
+"en_ids": [
+4579,
+5447,
+15819,
+42920
+],
+"zh_ids": [
+107928
+]
+},
+{
+"qid": "Q28472",
+"mesh": "D006197",
+"arbol": [
+"A17"
+],
+"es": "pelo",
+"en": "hair",
+"zh": [
+"毛"
+],
+"es_ids": [
+28625
+],
+"en_ids": [
+7013,
+26781,
+51729,
+70793
+],
+"zh_ids": [
+105811
+]
+},
+{
+"qid": "Q33767",
+"mesh": "D006225",
+"arbol": [
+"A01"
+],
+"es": "mano",
+"en": "hand",
+"zh": [
+"手"
+],
+"es_ids": [
+57045
+],
+"en_ids": [
+1450,
+2367,
+8704,
+10888
+],
+"zh_ids": [
+46034,
+109006
+]
+},
+{
+"qid": "Q37017",
+"mesh": "D005145",
+"arbol": [
+"A01"
+],
+"es": "cara",
+"en": "face",
+"zh": [],
+"es_ids": [
+48034,
+80013
+],
+"en_ids": [
+1594,
+3663,
+16680,
+19109
+],
+"zh_ids": []
+},
+{
+"qid": "Q41055",
+"mesh": "D005546",
+"arbol": [
+"A01"
+],
+"es": "frente",
+"en": "forehead",
+"zh": [
+"額"
+],
+"es_ids": [
+57822
+],
+"en_ids": [
+52354
+],
+"zh_ids": [
+109518
+]
+},
+{
+"qid": "Q42165",
+"mesh": "D002081",
+"arbol": [
+"A01"
+],
+"es": "culo",
+"en": "bottom",
+"zh": [],
+"es_ids": [
+64487,
+65498
+],
+"en_ids": [
+5740,
+11530,
+15205,
+26821
+],
+"zh_ids": []
+},
+{
+"qid": "Q43054",
+"mesh": "D009474",
+"arbol": [
+"A08",
+"A11"
+],
+"es": "neuronal",
+"en": "neuron",
+"zh": [],
+"es_ids": [
+79402
+],
+"en_ids": [
+49384
+],
+"zh_ids": []
+},
+{
+"qid": "Q81938",
+"mesh": "D010146",
+"arbol": [
+"C"
+],
+"es": "dolor",
+"en": "pain",
+"zh": [],
+"es_ids": [
+24578
+],
+"en_ids": [
+6784,
+35567,
+92724
+],
+"zh_ids": []
+},
+{
+"qid": "Q178492",
+"mesh": "D011884",
+"arbol": [
+"A02"
+],
+"es": "radio",
+"en": "radius",
+"zh": [],
+"es_ids": [
+9063,
+12924,
+13792,
+29303
+],
+"en_ids": [
+8453,
+10801,
+27813,
+41553
+],
+"zh_ids": []
+},
+{
+"qid": "Q179661",
+"mesh": "D013812",
+"arbol": [
+"E02"
+],
+"es": "tratamiento",
+"en": "therapy",
+"zh": [
+"疗"
+],
+"es_ids": [
+89745
+],
+"en_ids": [
+15419,
+40143,
+46755
+],
+"zh_ids": [
+110169
+]
+},
+{
+"qid": "Q193078",
+"mesh": "D014947",
+"arbol": [
+"C"
+],
+"es": "trauma",
+"en": "injury",
+"zh": [
+"傷"
+],
+"es_ids": [
+30988
+],
+"en_ids": [
+11134,
+66176
+],
+"zh_ids": [
+114218
+]
+},
+{
+"qid": "Q640448",
+"mesh": "D007262",
+"arbol": [
+"E02"
+],
+"es": "infusion",
+"en": "drip",
+"zh": [],
+"es_ids": [
+71308
+],
+"en_ids": [
+73599
+],
+"zh_ids": []
+},
+{
+"qid": "Q861974",
+"mesh": "D004038",
+"arbol": [
+"E02"
+],
+"es": "dieta",
+"en": "diet",
+"zh": [],
+"es_ids": [
+67956
+],
+"en_ids": [
+10173,
+27304,
+94942
+],
+"zh_ids": []
+}
+]
+}
