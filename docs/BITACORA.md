@@ -2163,3 +2163,72 @@ El arnés no se modificó. La corrección está en los targets y en el conteo pr
 **Limitación.** Llama v2 tiene solo 16 pares, porque pocas palabras médicas en español son un solo token en su tokenizer, y ' trauma' se lleva el 33–52 % del bucket es. Por eso las cifras absolutas de Llama son frágiles; los contrastes entre sus tres checkpoints no.
 
 **Pendiente para el texto.** Si el paper o la HISTORIA citan «27.2 → 13.3», «24–27 % de es en la salida» o «zh = otro», hay que reemplazarlos por las cifras v2.
+
+## §GRPO-22 — Truncamiento del lens (T6): a 4096 el lens cambia hasta 7.4 puntos, pero por la respuesta en español, no por el razonamiento (14-oct-2026)
+
+**Qué se corrió.** El subset fue de 100 preguntas del EUNACOM (seed 20261014) con los 3 checkpoints Qwen. Sobre cada uno se aplicó el lens v2 (T5) a dos generaciones: la de 1024 del exp. 5 y una nueva de 4096.
+
+Para separar efectos, la generación de 4096 se midió también cortada en dos puntos:
+
+- en `</think>`, para tener solo el razonamiento;
+- en sus primeros 1024 tokens.
+
+La respuesta posterior a `</think>` se obtuvo por resta. Las salidas están en `~/higia_runs/t6/`: `out/`, `descomp.sh`, `t6_tabla.py` y `t6_truncamiento.md`. Para correr esto se pausó la cola de octopus unos 50 min, y d07 de T8 se rehace completo.
+
+**Banda 0.75–1.00 con v2, es / en (×100)**
+
+| | 1024 (exp. 5) | 4096 · primeros 1024 | 4096 · solo think | 4096 · respuesta | 4096 completo |
+|---|---|---|---|---|---|
+| `base` | 4.7 / 54.2 | 5.1 / 52.8 | 5.7 / 50.7 | 23.9 / 25.6 | 8.2 / 47.4 |
+| `control` | 5.4 / 64.2 | 5.5 / 64.0 | 6.1 / 62.7 | 32.1 / 34.3 | 9.9 / 58.6 |
+| `qwen_grpo` | 5.2 / 66.2 | 5.3 / 65.0 | 4.8 / 64.5 | 32.2 / 35.3 | 10.1 / 58.8 |
+
+En la generación de 4096 terminaron 73, 78 y 93 de 100 (contra 2, 1 y 3 a 1024).
+
+**Regla de la spec (|Δ| > 2): RECALIFICAR.** El máximo es 7.4, en el inglés de qwen_grpo.
+
+**Lectura.**
+- **El cambio es de composición.** A 1024 el exp. 5 solo midió razonamiento, porque `</think>` aparece en el token ~1500–1650. La respuesta final en español, que es un 15–20 % de las posiciones a 4096, tiene un perfil opuesto.
+- **El razonamiento se sostiene.** Dentro de `<think>` las diferencias son ≤ 1.8 en control y qwen_grpo. En base son 3.5: su razonamiento largo mezcla algo más de español.
+- **No hay divergencia entre corridas.** La comparación con los primeros 1024 tokens da ≤ 1.4.
+
+**Cambio para el texto.** «Inglés en capas profundas» vale para el **razonamiento**, no para toda la generación. Con la respuesta incluida, el español profundo sube de ~5 a ~10 puntos.
+
+## §GRPO-23 — Barrido de α de WiSE-FT (T8): la accuracy es una meseta hasta α = 0.8 y la NLL baja de 3.3 a 1.3 (15-oct-2026)
+
+**Qué se corrió.** Se construyeron merges θ = α·base + (1−α)·v9 con la receta de d03: `merge_ckpts.py` con donante v9, luego `ckpt_para_vllm.py --base base`. Tienen sha256 de pesos en `~/higia_runs/t8/merges/sha256.txt`.
+
+| merge | α | sha256 |
+|---|---:|---|
+| d03 | 0.3 | `d86b9c91…` (reproducido byte a byte) |
+| d06 | 0.6 | `c0484419…` |
+| d07 | 0.7 | `390dd8c8…` |
+| d08 | 0.8 | `7aadd244…` |
+
+Los cuatro se evaluaron en el EUNACOM original con 5 órdenes de alternativas: S0 canónico más S1–S4 de `make_shuffled_variants`, seeds 01–04. El protocolo cluster euS1–5 de A.2 no está disponible localmente. Configuración: `eval_vllm.py` @cdd58ed, greedy, elicitación, `native`, `max_new 4096`; 1229 líneas × 5 por modelo. pegasus corrió d03 y d06; octopus, d07 y d08. Archivos: `~/higia_runs/t8/` (`t8_analiza.py`, `t8_alpha_sweep.md`, `t8_resumen.json`).
+
+| α | modelo | acc (5 órdenes) | majvote | NLL | ECE | terminación |
+|---:|---|---:|---:|---:|---:|---:|
+| 0.0 | v9 (A.2) | 0.8631±0.0042 | -- | 3.196 | 0.133 | 0.945 |
+| 0.3 | d03 (GB10) | 0.8693±0.0059 | 0.8779 | 3.256 | 0.128 | 0.965 |
+| 0.6 | d06 | 0.8638±0.0058 | 0.8747 | 2.268 | 0.135 | 0.972 |
+| 0.7 | d07 | 0.8627±0.0036 | 0.8747 | 1.693 | 0.134 | 0.967 |
+| 0.8 | d08 | 0.8672±0.0049 | 0.8828 | 1.303 | 0.128 | 0.957 |
+| 1.0 | base (A.2) | 0.8259 | -- | 0.693 | 0.099 | 0.780 |
+
+**Puente con A.2.** d03 en GB10 da 0.8693, contra 0.8700 publicado, y NLL 3.26 contra 3.17.
+
+**d03 contra d08.** No se distinguen en accuracy: Δ = −0.0021, IC95 [−0.0088, +0.0050]; McNemar en S0 da 49/39 discordantes, p = 0.34.
+
+**Criterio noto / G-NLL** (NLL < 1.0 con acc ≥ 0.86). Ningún merge lo cumple, así que no se corrieron. α = 0.9 queda propuesto como siguiente paso.
+
+**Lectura.**
+- La accuracy es plana entre α = 0 y 0.8; recién el base solo (α = 1) pierde 4 puntos.
+- La NLL baja de forma monótona con α.
+- El ECE no se mueve: lo que el merge corrige es la confianza extrema de los errores.
+
+**Conclusión de merging: CORREGIR.** α = 0.3 no es un óptimo; es un punto cualquiera de la meseta de accuracy. Si se pide no perder accuracy y mejorar la NLL, α = 0.8 domina a d03. Hay que corregir dos tipos de afirmación en el texto:
+- «d03 es el merge recomendado»;
+- «el merge no mejora la NLL»: es cierto a α = 0.3 (3.17 contra 3.20 de v9), pero falso a α ≥ 0.6.
+
+En su lugar conviene reportar la curva.
