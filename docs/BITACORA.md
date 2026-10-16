@@ -2263,3 +2263,83 @@ En su lugar conviene reportar la curva.
 - **El ranking es estable.** Los rangos de los 5 órdenes no se solapan, y todos los contrastes apareados son positivos en los 5 órdenes.
 - **«RL mejora NUBes +0.165»: blindado.** Hay que agregarle el ± 0.025.
 - **«0.6035»: frágil como cifra puntual.** Supera los 5 órdenes (máximo 0.598). En la Tabla 5 conviene reportar 0.589 ± 0.009 y las medias del resto de la columna.
+
+## §GRPO-25 — Deriva MCQ GB10/A100 (C2): −1.0 punto en 200 preguntas, flips en márgenes altos; sin ALERTA (16-oct-2026)
+
+**Qué se corrió.** Nada nuevo en GPU. El par que pide la spec ya existía en T3 (§GRPO-17); C2 solo le agrega el margen de elicitación en logits.
+- **Muestra.** 200 preguntas de EUNACOM original, muestreo aleatorio simple con seed 20261013 (`~/higia_runs/t3/muestra200_qids.json`, sha256 `7cca6c54…`).
+- **Modelo.** `control`, pesos `6a7edbd8…`.
+- **GB10.** `~/higia_runs/t3/control_gb10_200.jsonl` (sha256 `52c74c85…`, 200/200 líneas), con `eval_vllm.py` `a05569a6…` @cdd58ed sin modificar: greedy, `native`, `max_new 4096`.
+- **A100.** `higia-grpo-resultados@a171a83`, `evaluaciones/qwen_init/init__original.jsonl`, restringido a las mismas 200 preguntas.
+- **Control de ruido.** La corrida GB10 del exp. 4 (condición A) sobre las mismas 200 preguntas.
+- **Margen.** `c2_margen.py` calcula log p(top1) − log p(top2) sobre `scores`, con piso 5e-6.
+- **Archivos.** `~/higia_runs/c2/` (`c2_margen.py`, `c2_resumen.json`, `c2_deriva_mcq.md`).
+
+| comparación (n = 200) | Δ acc | flips (solo-x / solo-y) | McNemar p | Δ NLL | margen de los flips | margen p50 sin flip |
+|---|---:|---:|---:|---:|---|---:|
+| A100 → GB10 | −0.010 | 8 (4 / 2) | 0.69 | +0.092 | 2.6–12.2 | 9.8 |
+| A100 → GB10 (exp. 4) | +0.005 | 8 (3 / 4) | 1.00 | −0.046 | 2.6–12.2 | 9.8 |
+| GB10 → GB10 | −0.015 | 6 (4 / 1) | 0.38 | +0.138 | 9.6–12.2 | 10.1 |
+
+**Lectura.**
+- **Los flips no están en márgenes chicos.** Todos superan los 2.6 logits. Solo el 0.5 % de las preguntas sin flip tiene margen < 2.
+- **Ningún flip conserva el texto.** El razonamiento greedy diverge, y cada corrida llega con confianza a una respuesta distinta.
+- **La deriva entre hardware no se distingue de la deriva entre corridas** en el mismo GB10.
+- **ALERTA (|Δ acc| > 0.01): no se dispara.** |Δ| = 0.010 queda justo en el umbral. La fila base de la Tabla 2 no se re-mide en A100.
+- **Frase para Methods** (reemplaza el TODO). La plantilla «concentrated at margins < Y» no aplica:
+  > Cross-hardware drift on elicitation accuracy is −1.0 points over n = 200 paired questions (8 answer flips, McNemar p = 0.69; +0.5 points over all 1,229 questions). Flips are not concentrated at small elicitation margins (all ≥ 2.6 logits); they arise from divergent greedy reasoning traces, and two runs on the same GB10 differ by as much (−1.5 points, 6 flips).
+
+## §GRPO-26 — WiSE-FT α = 0.9 (C1): mejor punto de la curva y G-NLL vuelve al nivel del base — ALERTA (16-oct-2026)
+
+**Qué se corrió.**
+- **Modelo.** `d09` = 0.9·base + 0.1·v9, con la receta de T8: `merge_ckpts.py --metodo promedio --modelos base:0.9 v9:0.1 --donante v9` + `ckpt_para_vllm.py --base base`.
+  - Pesos sha256 `585da3ecad09591fb162e802cd67a492bde0621ef863416642074d59004d4b3e`, verificado en los dos nodos y agregado a `t8/merges/sha256.txt`.
+  - Base `704bfea6…`, v9 `0bdf100d…`.
+- **Arnés.** `eval_vllm.py` `a05569a6…` @cdd58ed, sin modificar.
+- **Evaluación.** Protocolo T8: 5 órdenes (S0 canónico + seeds 01–04), greedy, `native`, `max_new 4096`. S0–S2 en pegasus y S3–S4 en octopus, 5 × 1229 líneas.
+
+| α | modelo | acc (5 órdenes) | majvote | NLL | ECE | Brier | term. |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0.0 | v9 (A.2) | 0.8631 ± 0.0042 | -- | 3.196 | 0.133 | 0.2672 | 0.945 |
+| 0.3 | d03 | 0.8693 ± 0.0059 | 0.8779 | 3.256 | 0.128 | 0.2577 | 0.965 |
+| 0.6 | d06 | 0.8638 ± 0.0058 | 0.8747 | 2.268 | 0.135 | 0.2700 | 0.972 |
+| 0.7 | d07 | 0.8627 ± 0.0036 | 0.8747 | 1.693 | 0.134 | 0.2692 | 0.967 |
+| 0.8 | d08 | 0.8672 ± 0.0049 | 0.8828 | 1.303 | 0.128 | 0.2585 | 0.957 |
+| **0.9** | **d09** | **0.8747 ± 0.0069** | **0.8869** | **0.958** | **0.114** | **0.2365** | 0.864 |
+| 1.0 | base (A.2) | 0.8259 | -- | 0.693 | 0.099 | 0.2178 | 0.780 |
+
+**Criterio: acc ≥ 0.86 y NLL < 1.0.** Se cumple, y se corrió la rama condicional con `c1_rama.sh` (sha256 `925ff613…`).
+
+- **noto.**
+  - Corrida: `eval_vllm.py`, `preguntas_noto_formatted.json` (`b9e170d1…`), pareada con S0.
+  - Resultado: **0.6021** contra 0.8714, Δ −0.269. Pierde 352 y gana 21 (McNemar p ≈ 1e-78).
+  - Calibración: ECE 0.352, terminación 0.510.
+  - Lectura: el déficit es igual al del resto (Δ del base −0.285, de v9 −0.296); el nivel es el más alto de los SFT.
+- **G-NLL AUROC.**
+  - Pipeline: `uq/exp5/exp5_lens.py` (`39cb9634…`) gen + lens sin modificar, max_new 1024, definición de `compute_uq.final_logprobs`.
+  - **0.7037**, IC95 bootstrap 0.663–0.747.
+  - Validación del cálculo: sobre los pkl del cluster del base reproduce exactamente 0.6844.
+  - Puente exp5 GB10 (mismas preguntas y pipeline): base 0.7176, qwen_grpo 0.6645, control 0.6180.
+  - Δ apareados de d09 (`gnll_pareado.py`, 2000 remuestreos, seed 0):
+
+    | contra | Δ | IC95 |
+    |---|---:|---|
+    | base | −0.014 | −0.063 … +0.035 |
+    | qwen_grpo | +0.039 | −0.008 … +0.086 |
+    | control | +0.086 | +0.034 … +0.137 |
+
+- **Entropía semántica.**
+  - Corrida: `uq/se_gen.py` (`0c4c3186…`): K=10, T=0.6, top-p 0.9, max_new 1024, sampling seed = índice. Barajas `make_shuffled_variants` seed00–09 con `end_anchor '<|im_end|>'`; las 00–04 son idénticas byte a byte a las de T8.
+  - Resultado: **SE AUROC 0.7595**, ECE 0.0316, majvote 0.8877. Con K=4: 0.7206.
+  - Sin puente GB10 para SE: el base no se corrió con este pipeline.
+
+**Lectura.**
+- **ALERTA: G-NLL > 0.65.** Es robusta: el IC completo queda sobre el umbral, y d09 es indistinguible del base en el mismo pipeline.
+- **Cambia la Tabla 3 y la discusión de incertidumbre.** «El SFT destruye la señal barata» pasa a ser «el SFT la destruye; WiSE-FT con α = 0.9 la recupera al nivel del base sin perder la accuracy del SFT».
+- **d09 queda como candidato a checkpoint principal.** Es el mejor de la curva en acc, majvote, NLL, ECE y Brier. Su costo es la terminación (0.864).
+- **Decisión de autoría, no ejecutada.**
+
+**Archivos.**
+- `~/higia_runs/c1/` (`c1_alpha09.md`, `c1_resumen.json`, `uq/c1_rama.json`, `uq/gnll_pareado.json`).
+- Salidas: `salida/`, `uq/salida/`, `uq/d09_greedy/`, `uq/se/`.
+- Pesos: `~/higia_runs/modelos/d09` en los dos nodos.
