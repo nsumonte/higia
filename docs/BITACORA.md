@@ -2232,3 +2232,34 @@ Los cuatro se evaluaron en el EUNACOM original con 5 órdenes de alternativas: S
 - «el merge no mejora la NLL»: es cierto a α = 0.3 (3.17 contra 3.20 de v9), pero falso a α ≥ 0.6.
 
 En su lugar conviene reportar la curva.
+
+## §GRPO-24 — Varianza de NUBes (T9): el ranking es estable en 5 órdenes y «+0.165» se reproduce; 0.6035 es una corrida alta (16-oct-2026)
+
+**Qué se corrió.** Cuatro modelos: `qwen_grpo`, `d03`, `control` y `medgemma27`. Cada uno se evaluó en 5 órdenes de presentación de las 1500 frases de NUBes (`random.Random(k).shuffle`, k = 1–5). Todo lo demás quedó fijo: `eval_nubes.py` (sha256 `b12f08b5…`), variante de prompt 1 y greedy.
+
+- **Reparto por nodo.** octopus corrió qwen_grpo, medgemma27 y control orden 5; pegasus, d03 y control órdenes 1–4. Los pesos de control son idénticos en los dos nodos (`6a7edbd8…`).
+- **Integridad.** 20 corridas con exit 0 y 1500 líneas cada una.
+- **Incidente.** Los órdenes 3–5 fallaron una primera vez porque `ninja` no estaba en el PATH de `cola_t9b.sh`. Se corrigió y se relanzaron.
+- **Archivos.** `~/higia_runs/t9/` (`datos/`, `salida/`, `t9_analiza.py`, `t9_nubes_var.md`).
+
+| modelo | publicado | 5 órdenes (F1 macro negado/incierto) | media ± sd | frases distintas vs. ref. |
+|---|---:|---|---:|---:|
+| `qwen_grpo` | 0.6035 (A100) | 0.585, 0.575, 0.596, 0.598, 0.590 | 0.589 ± 0.009 | 151–176 |
+| `d03` | 0.5530 | 0.547, 0.529, 0.548, 0.545, 0.528 | 0.540 ± 0.010 | 163–177 |
+| `control` | 0.4384 | 0.427, 0.428, 0.454, 0.397, 0.413 | 0.424 ± 0.021 | 294–322 |
+| `medgemma27` | 0.3586 (A100) | 0.355 ×5 | 0.3547 ± 0.0002 | 23–26 |
+
+**Diferencias apareadas por orden.**
+
+| contraste | media ± sd | mínimo |
+|---|---:|---:|
+| qwen_grpo − control | +0.165 ± 0.025 | +0.142 |
+| qwen_grpo − d03 | +0.049 ± 0.009 | |
+| d03 − control | +0.116 ± 0.021 | |
+| control − medgemma27 | +0.069 ± 0.021 | |
+
+**Lectura.**
+- **El arnés no es determinista entre órdenes.** Entre ~11 y ~21 % de las frases cambian de salida en los modelos Qwen que razonan, y ~1.6 % en medgemma27. La causa probable es la composición del lote de vLLM; no está verificado.
+- **El ranking es estable.** Los rangos de los 5 órdenes no se solapan, y todos los contrastes apareados son positivos en los 5 órdenes.
+- **«RL mejora NUBes +0.165»: blindado.** Hay que agregarle el ± 0.025.
+- **«0.6035»: frágil como cifra puntual.** Supera los 5 órdenes (máximo 0.598). En la Tabla 5 conviene reportar 0.589 ± 0.009 y las medias del resto de la columna.
