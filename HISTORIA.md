@@ -1916,3 +1916,199 @@ lens en el código**. Era incorrecto: la búsqueda se hizo sobre `shared/uq/`,
 `shared/tools/` y `eunacom_variantes/`, y **`shared/jlens/` no se miró** — son
 39 ficheros con tres fases de experimentos documentadas en su propio
 `EXPERIMENTOS.md`.
+
+---
+
+# Apéndice C — Tanda P1: blindaje de los hallazgos fuertes (14–16 de octubre de 2026)
+
+Cinco tareas (T5–T9) para someter a prueba los cuatro hallazgos que sostienen el
+paper: el lens trilingüe, el costo causal de razonar en español, el merging y la
+columna NUBes. Las reglas comunes fueron:
+
+- el arnés @cdd58ed sin modificar;
+- cada checkpoint identificado por el sha256 de sus pesos;
+- conteo de líneas contra lo esperado en cada salida;
+- «--» para una celda sin medir, nunca 0.
+
+El detalle de cada tarea está en la BITACORA (§GRPO-20 a §GRPO-24) y en los
+entregables `~/higia_runs/t{5..9}/`.
+
+| hallazgo | veredicto | número que lo decide |
+|---|---|---|
+| Lens: el modelo procesa en inglés | **recalificar** | con targets limpios, el SFT de Llama baja el inglés profundo de 18,2 a 5,2 (no de 27,2 a 13,3); el inglés profundo vale **durante el razonamiento** (Δ ≤ 1,8 a 4096 tokens), no en la respuesta |
+| Costo causal del español | **blindado** | MedQA-es: −5,0 pts (qwen_grpo, McNemar p = 1,5·10⁻⁶) y −3,8 (control) |
+| Merging WiSE-FT | **corregir** | la accuracy es una meseta hasta α = 0,8; d08 iguala a d03 (−0,2 pts, p = 0,34) con NLL 1,30 contra 3,26 |
+| NUBes | **blindado** | RL − control = +0,165 ± 0,025 en 5 órdenes (mínimo +0,142); el 0,6035 puntual es una corrida alta (media 0,589 ± 0,009) |
+
+**Las cifras de §B.1 quedan sustituidas.** El «74,1 % en / 92,0 % es» y el «12 % / 43 % de cambio de veredicto» no son logit lens (§GRPO-14). Las cifras válidas son las de C.1 y C.2.
+
+## C.1 El lens con targets limpios (T5)
+
+**El problema.** El lens del exp. 5 estaba contaminado por el mapeo de targets a
+ids, no solo por los targets reconstruidos. `load_targets_as_token_ids` agrega
+el primer token de cada variante (« w», «w», « W», «W») aunque sea un
+fragmento. Así, los buckets es/en incluían:
+
+- las **letras A–E** de las alternativas;
+- palabras funcionales (« de», « la», « the», « of», «mente»).
+
+El bucket zh incluía el **espacio** (id 220), que se llevaba entre el 61 y el
+92 % de su masa.
+
+**Los targets nuevos (v2).** Se rehicieron desde cero, con procedencia:
+
+- **Fuentes:** Wikidata (ítems con MeSH, etiqueta y alias es/en/zh), filtrado
+  por las ramas clínicas del árbol MeSH 2026 de NLM.
+- **Criterio:** solo ids que son **palabra completa de un token**, sin cognados
+  ni ids compartidos (es∩en∩zh = ∅).
+- **Tamaño:** Qwen 69 pares; Llama solo 16, porque pocas palabras médicas en
+  español son un único token de su tokenizer.
+- **Código:** generador, JSON y hashes en `uq/t5/` y `t5_config.yaml`.
+
+**Cómo se midió.** Una sola pasada sobre las mismas generaciones del exp. 5
+(1 229 preguntas × 6 checkpoints) calculó tres conjuntos: v2, los viejos sin
+fragmentos (viejo1) y los viejos tal cual. El último sirve de control:
+**reproduce el exp. 5 con |Δ| = 0,000**.
+
+**Masa en la banda de capas 0,75–1,00 (×100):**
+
+| lectura | exp. 5 | v2 | |
+|---|---|---|---|
+| control ≡ qwen_grpo | ±0,4 | |Δ| máx 0,12 / 0,40 / 0,03 | se sostiene |
+| Llama: el SFT baja el inglés profundo | 27,2 → 13,3 (grpo 13,4) | **18,2 → 5,2** (grpo 5,7) | la dirección se sostiene; la cifra cambia |
+| llama_grpo: 13,4 contra 8,0 publicado | — | viejo1 9,8 · v2 5,7 | 3,6 de los 5,4 pts eran fragmentos |
+| Qwen: inglés profundo (base / control / grpo) | 43,3 / 50,0 / 49,9 | 55,8 / 65,9 / 65,9 | el inglés domina más todavía |
+| Qwen: español en la salida | 24–27 | 7,9–9,3 | ⅔ eran letras y fragmentos |
+| zh | 0,1–4,0, «no interpretable» | ≤ 0,2 en los entrenados; 1,8 en el base | casi vacío |
+
+**Chequeo de frecuencia.** El criterio «ningún id con más del 1 % del bucket»
+es imposible con buckets de 8 a 159 ids. Se reemplazó por dos condiciones:
+
+- el id dominante debe ser una palabra clínica (« trauma», « pain», «疼痛»);
+- las conclusiones deben sobrevivir a quitar los top-1 y top-3 de cada bucket.
+
+Las dos se cumplen. **Límite:** en Llama, « trauma» se lleva el 33–52 % del
+bucket es, así que sus cifras absolutas son frágiles; los contrastes entre sus
+tres checkpoints no.
+
+## C.2 El truncamiento del lens (T6)
+
+**Diseño.** 100 preguntas (seed 20261014) y los 3 Qwen. Se comparó el lens
+sobre la generación de 1 024 tokens del exp. 5 con una nueva de 4 096. Para
+separar las partes, la de 4 096 se cortó también en `</think>` y en sus
+primeros 1 024 tokens.
+
+**Banda 0,75–1,00 con v2, es / en (×100):**
+
+| | 1024 (exp. 5) | 4096 · solo think | 4096 · respuesta | 4096 completo |
+|---|---|---|---|---|
+| base | 4,7 / 54,2 | 5,7 / 50,7 | 23,9 / 25,6 | 8,2 / 47,4 |
+| control | 5,4 / 64,2 | 6,1 / 62,7 | 32,1 / 34,3 | 9,9 / 58,6 |
+| qwen_grpo | 5,2 / 66,2 | 4,8 / 64,5 | 32,2 / 35,3 | 10,1 / 58,8 |
+
+La regla de la spec (|Δ| > 2) dice **recalificar** (máximo 7,4), pero el cambio
+es de composición:
+
+- `</think>` cae en el token ~1 500–1 650, así que el exp. 5 midió **solo
+  razonamiento**.
+- La respuesta final en español, que a 4 096 tokens entra en el 73–93 % de las
+  preguntas, tiene el perfil opuesto.
+- Dentro del razonamiento, el cambio es ≤ 1,8 en los entrenados. Los primeros
+  1 024 tokens de la corrida nueva reproducen el exp. 5 a ≤ 1,4.
+
+**Qué cambia en el texto.** «Inglés en capas profundas» vale **durante el
+razonamiento**. En la respuesta, el español pesa en capas profundas tanto como
+el inglés.
+
+## C.3 El costo causal en un segundo benchmark (T7)
+
+**Diseño.** El del exp. 4 (§GRPO-13) sobre MedQA-es completo (n = 1 041), con
+tres condiciones:
+
+- **A:** libre.
+- **B:** prefill «Analicemos este caso paso a paso.»
+- **C:** prefill «Let's analyze this case step by step.»
+
+| modelo | A | B | C | B − A (p) | C − B (p) | NLL A / B | escape en B |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| qwen_grpo | 0,8646 | 0,8146 | 0,8655 | −0,050 (1,5·10⁻⁶) | +0,051 (5,9·10⁻⁶) | 2,59 / 4,09 | 2,0 % |
+| control | 0,8742 | 0,8367 | 0,8732 | −0,038 (2,7·10⁻⁴) | +0,037 (2,9·10⁻⁴) | 1,99 / 2,84 | 21,1 % |
+
+**La penalización se replica y es 2–2,5 veces mayor que en EUNACOM** (−1,95 y
+−2,36 en el exp. 4). No es un efecto de terminación:
+
+- B termina **más** que A.
+- Restringida a las preguntas terminadas en ambas condiciones, la caída se
+  mantiene: qwen_grpo 28/5 discordantes (p = 6,6·10⁻⁵), control 8/0.
+- Volver al inglés (C) la anula.
+
+> Forzar el razonamiento en español reduce la exactitud también en MedQA-es
+> (n = 1 041): −5,0 puntos en el modelo GRPO y −3,8 en el control (McNemar
+> p < 0,001 en ambos), con un efecto mayor que en EUNACOM; retomar el
+> razonamiento en inglés anula la caída, que persiste al restringir a respuestas
+> terminadas en ambas condiciones.
+
+## C.4 El barrido de α de WiSE-FT (T8)
+
+**Diseño.** θ = α·base + (1 − α)·v9, con la receta de d03. d03 se reproduce
+byte a byte (`d86b9c91…`). Se evaluó en el EUNACOM original con 5 órdenes de
+alternativas.
+
+| α | modelo | acc (5 órdenes) | majvote | NLL | ECE | terminación |
+|---:|---|---:|---:|---:|---:|---:|
+| 0,0 | v9 (A.2) | 0,8631 ± 0,0042 | -- | 3,196 | 0,133 | 0,945 |
+| 0,3 | d03 | 0,8693 ± 0,0059 | 0,8779 | 3,256 | 0,128 | 0,965 |
+| 0,6 | d06 | 0,8638 ± 0,0058 | 0,8747 | 2,268 | 0,135 | 0,972 |
+| 0,7 | d07 | 0,8627 ± 0,0036 | 0,8747 | 1,693 | 0,134 | 0,967 |
+| 0,8 | d08 | 0,8672 ± 0,0049 | 0,8828 | 1,303 | 0,128 | 0,957 |
+| 1,0 | base (A.2) | 0,8259 | -- | 0,693 | 0,099 | 0,780 |
+
+**Puente con A.2.** d03 en GB10 da 0,8693, contra 0,8700 publicado.
+
+**Lectura.**
+
+- La accuracy es **plana hasta α = 0,8**.
+- La NLL baja de forma monótona con α.
+- El ECE no se mueve: el merge recorta la confianza extrema de los errores.
+- d08 y d03 son indistinguibles en accuracy: Δ = −0,0021, IC95 [−0,0088, +0,0050].
+
+**Conclusión: corregir.** α = 0,3 no es un óptimo, y d08 domina a d03 si se
+considera la NLL. También deja de valer «el merge no mejora la NLL»: es cierto a
+α = 0,3 y falso a α ≥ 0,6.
+
+**noto y G-NLL.** El criterio para correrlos (NLL < 1,0 con acc ≥ 0,86) no lo
+cumple ningún merge. α = 0,9 queda propuesto.
+
+## C.5 La varianza de NUBes (T9)
+
+**Diseño.** 5 órdenes de presentación de las 1 500 frases. Todo lo demás quedó
+fijo: arnés, variante de prompt 1 y greedy.
+
+**El arnés no es determinista entre órdenes.** Al cambiar el orden, cambia la
+salida de:
+
+- ~11 % de las frases en qwen_grpo y d03;
+- ~21 % en control;
+- ~1,6 % en medgemma27.
+
+La causa probable, no verificada, es la composición del lote de vLLM. El ± de
+A.6 venía de otra fuente: 3 redacciones del prompt.
+
+| modelo | publicado | media ± sd (5 órdenes) | rango |
+|---|---:|---:|---|
+| qwen_grpo | 0,6035 | **0,589 ± 0,009** | 0,575–0,598 |
+| d03 | 0,5530 | 0,540 ± 0,010 | 0,528–0,548 |
+| control | 0,4384 | 0,424 ± 0,021 | 0,397–0,454 |
+| medgemma27 | 0,3586 | 0,355 ± 0,000 | 0,354–0,355 |
+
+**Los rangos no se solapan**, y cada contraste apareado por orden es positivo en
+los 5 órdenes:
+
+| contraste | media ± sd | mínimo |
+|---|---:|---:|
+| RL − control | +0,165 ± 0,025 | +0,142 |
+| RL − d03 | +0,049 ± 0,009 | |
+| d03 − control | +0,116 ± 0,021 | |
+
+**Qué ajustar en el texto.** En la Tabla 5, reportar las medias (0,589 ± 0,009
+en lugar de 0,6035). «RL mejora NUBes +0,165» se mantiene con su ± 0,025.
