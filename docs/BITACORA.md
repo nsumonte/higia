@@ -2343,3 +2343,83 @@ En su lugar conviene reportar la curva.
 - `~/higia_runs/c1/` (`c1_alpha09.md`, `c1_resumen.json`, `uq/c1_rama.json`, `uq/gnll_pareado.json`).
 - Salidas: `salida/`, `uq/salida/`, `uq/d09_greedy/`, `uq/se/`.
 - Pesos: `~/higia_runs/modelos/d09` en los dos nodos.
+
+## §GRPO-27 — Entropía semántica del base bajo el pipeline de C1 (O1): base 0.802 vs d09 0.760; α = 0.9 no recupera la SE (19-oct-2026)
+
+**Qué se corrió.**
+- **Modelo.** Base genuino, pesos sha256 `704bfea6f4aab951896794fd206a47be66d4f3ee60a2dc2c6c0ee3abaa17ae0d`, verificado en los dos nodos.
+- **Protocolo.** El de C1/d09 (§GRPO-26) sin cambios:
+  - `uq/se_gen.py` `0c4c3186…`; K = 10, T = 0.6, top-p 0.9, max_new 1024, sampling seed = índice.
+  - Las mismas barajas `c1/uq/variants/qwen/questions_seed00..09`.
+  - Arnés `a05569a6…` @cdd58ed.
+- **Hardware.** Seeds 0–6 en pegasus y 7–9 en octopus; 10 × 1229 líneas.
+- **Cálculo.** `o1/o1_analiza.py`, con la definición de `compute_uq.py`.
+
+| modelo | K | SE AUROC | SE ECE | SE Brier | majvote | muestras truncadas |
+|---|---:|---:|---:|---:|---:|---:|
+| base | 10 | **0.8021** | 0.0187 | 0.0846 | 0.8812 | 97.7 % |
+| base | 4 | 0.7469 | 0.0129 | 0.0898 | 0.8804 | 97.7 % |
+| d09 | 10 | **0.7595** | 0.0316 | 0.0934 | 0.8877 | 90.1 % |
+| d09 | 4 | 0.7206 | 0.0445 | 0.1045 | 0.8820 | 90.1 % |
+
+- **Δ apareado base − d09 (K = 10):** +0.043, IC95 +0.006 … +0.082 (bootstrap por pregunta, 2000 remuestreos, seed 0).
+- **Frase para la nota de la Tabla 3:** «semantic entropy of the interpolate vs base under one pipeline: 0.760 vs 0.802».
+
+**Truncación (decisión documentada).**
+- Con T = 0.6 y max_new 1024, el base termina solo el 2.3 % de las muestras y d09 el 9.9 %. El ~26 % de la especificación es el corte greedy/4096 de HISTORIA §3.5 (26,5 %).
+- La SE principal usa **todas** las muestras, truncadas incluidas, igual que d09 en C1. La elicitación es forward-only tras la generación, cortada o no.
+- Sensibilidad:
+  - solo terminadas (preguntas con ≥ 2 terminadas): base n = 58, todas correctas, AUROC indefinido; d09 n = 226, 0.596;
+  - estrato de 6–10 de 10 truncadas: base 0.801, d09 0.756, que reproduce la cifra principal.
+- Límite: en ambos modelos la SE se calcula sobre razonamiento mayormente cortado.
+
+**Corrección a §GRPO-26 y a `c1_alpha09.md`.**
+- Los pkl publicados del cluster para el base (G-NLL 0.6844, SE 0.7691) son de **max_new 3072**: gen_len máximo 3072, y 17/1229 preguntas tocan el tope. En C1 se atribuyó max_new 1024 al protocolo publicado, y eso era incorrecto.
+- El docstring de `se_gen.py` dice «protocolo A.1/run_all.sh». Se deja así para conservar el sha; lo que comparte con A.1 es la receta de muestreo, no el max_new.
+- La comparación interna del GB10 (todo a 1024) sigue siendo homogénea. Parte del corrimiento cluster→GB10 del base (0.684 → 0.718 en G-NLL, 0.769 → 0.802 en SE) puede venir de ese tope.
+
+**Lectura.**
+- WiSE-FT α = 0.9 recupera la G-NLL del base (Δ −0.014, n.s.), pero **no la SE** (Δ −0.043, significativo).
+- La ALERTA de §GRPO-26 se mantiene solo para la señal de una pasada.
+
+**Archivos.**
+- `~/higia_runs/o1/` (`o1_se_base.md`, `o1_resumen.json`, `o1_tabla.md`, `se/`, `cola_o.sh`).
+- `c1/c1_resumen.json["SE_un_pipeline"]`.
+
+## §GRPO-28 — d09 bajo prefill A / B / C (O2): B−A = +0.3 pts (p = 0.76); el costo del idioma interno se disuelve en el interpolado (19-oct-2026)
+
+**Qué se corrió.**
+- **Modelo.** d09, pesos `585da3ec…`.
+- **Diseño.** Exp. 4 / T7 exacto:
+  - mismos `exp4/prompts/qwen_{A_libre,B_es,C_en}.json`;
+  - EUNACOM original, n = 1229, apareado;
+  - greedy, elicitación, `native`, max_new 4096.
+- **Arnés.** `a05569a6…` @cdd58ed.
+- **Corrida.** Octopus, de 09:48 a 13:27; 3 × 1229 líneas.
+- **Análisis.** `o2/o2_analiza.py`, con las definiciones importadas de `exp4/analiza_exp4.py`.
+
+**Chequeo de manipulación.**
+- Think en español: A 52.3 %, B 100 %, C 0 %. Escape del prefill: B 0.6 %, C 12.0 %.
+- A diferencia de `control` y `qwen_grpo`, que en condición libre razonaban 100 % en inglés, **d09 razona en español la mitad de las veces sin que se le pida**.
+
+| condición | acc [IC95] | term. | acc terminadas (n) | NLL | ECE | Brier |
+|---|---:|---:|---:|---:|---:|---:|
+| A libre | 0.8674 [0.849, 0.886] | 0.858 | 0.9062 (1055) | 0.980 | 0.1177 | 0.2474 |
+| B es | 0.8706 [0.852, 0.889] | 0.926 | 0.8946 (1138) | 1.073 | 0.1238 | 0.2538 |
+| C en | 0.8804 [0.862, 0.898] | 0.802 | 0.9422 (986) | 0.816 | 0.1019 | 0.2174 |
+
+**Contrastes (McNemar exacto).**
+- **B−A:** +0.0033 (48/52, p = 0.764). Entre las 1010 terminadas en ambas: +0.0079, p = 0.229.
+- **C−B:** +0.0098 (p = 0.235). Entre las 957 terminadas en ambas: +0.0115, **p = 0.013**.
+- **Exp. 4:** B−A fue −0.0195 (`qwen_grpo`, p = 0.020) y −0.0236 (`control`, p = 0.002).
+- **Post hoc, por idioma espontáneo en A:**
+  - preguntas donde A pensó en inglés (n = 585): B−A −0.015 (p = 0.22);
+  - preguntas donde A pensó en español (n = 643): B−A +0.020 (p = 0.11).
+
+**Lectura.**
+- **Aplica la (ii): «la interpolación hacia el base también disuelve el costo del idioma interno».**
+- **Matiz.** Parte de la disolución es de diseño. d09 ya razona en español en la mitad de las preguntas, así que B solo cambia el idioma en la otra mitad. En esa mitad, el costo es −1.5 (n.s.).
+- C sigue siendo la mejor condición en accuracy, NLL, ECE y Brier.
+- **Sección que toca:** el resultado del costo del idioma interno. No hay rótulos R3/R6 en el repo; ver `o2_d09_prefill.md`.
+
+**Archivos.** `~/higia_runs/o2/` (`o2_d09_prefill.md`, `o2_tabla.md`, `o2_resumen.json`, `salida/`).

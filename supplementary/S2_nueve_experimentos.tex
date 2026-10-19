@@ -1,0 +1,102 @@
+% Supplementary Table S2 -- nine experiments to explain the SFT damage.
+% Fragment for \input; requires booktabs, tabularx, array (and float/rotating not needed).
+% Source: HISTORIA.md §8 (incl. correction note of 30-sep-2026), §3.5, §4.3, §4.4, §7.1, A.2, A.6; docs/BITACORA.md.
+% Convention: "--" = not recorded in the sources (never zero).
+\begin{table*}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\caption{The nine experiments run to explain the SFT damage. After the 30-Sep-2026 correction, the reference ``base'' run (0.8804) turned out to be another \texttt{control} run; against the genuine base (0.8259), v9 is $+3.7$ points \emph{above}, not $-1.7$ below. The experiments therefore explain why v7/v9 fall below \texttt{control} ($0.8766\pm0.0048$), not below the base. The eight rejections that compare different checkpoints under the same harness stand; the ``recipe'' row changes verdict. ``--'': not recorded.}
+\label{tab:s2-nine-experiments}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.0cm} Y >{\raggedright\arraybackslash}p{2.1cm} Y >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.0cm}@{}}
+\toprule
+Hypothesis & Design & $n$ & Result & Verdict & BITACORA entry \\
+\midrule
+Reasoning length &
+Budget in both directions: \emph{ceiling} (give the base the short SFT budget) and \emph{floor} (force the SFT to reason longer, s1 mechanism); compared with the 27B teacher's length &
+--\textsuperscript{a} &
+Ceiling: does not improve the base. Floor: does move the SFT. The 27B teacher wins while reasoning less: p50 649 vs.\ 1\,768 tokens (9B) &
+Rejected &
+--\textsuperscript{b} \\
+\addlinespace
+Language &
+--\textsuperscript{c} &
+--\textsuperscript{c} &
+$-1.0$ point, $p=0.75$ &
+Rejected &
+--\textsuperscript{d} \\
+\addlinespace
+Base-model truncation &
+Base re-evaluated with a large \texttt{max\_new} and with 5 seeds (motivated by 26.5\% of base answers cut at \texttt{max\_new}=4096; 5.6\% reaching EOS in the hardest quintile) &
+5 seeds; large \texttt{max\_new} value: --\textsuperscript{e} &
+No result figure recorded beyond the verdict\textsuperscript{e} &
+Rejected twice\textsuperscript{e} &
+--\textsuperscript{f} \\
+\addlinespace
+Answer-key bias &
+Per-item shuffling with an index-derived seed; sources carry a loaded key (PeruMedQA: E 10.9\% vs.\ 20\% for the others) &
+--\textsuperscript{g} &
+No effect (no figure recorded) &
+Corrected, no effect &
+--\textsuperscript{h} \\
+\addlinespace
+Prose$\leftrightarrow$MCQ mismatch &
+\texttt{v4\_limpio} (118\,451 records, PubMed-abstract prose) vs.\ \texttt{v5} (124\,685 = v4 + 9\,487 MCQ with on-policy CoT) &
+Corpus: 118\,451 vs.\ 124\,685; eval $n$: --\textsuperscript{i} &
+v5: $+7.5$ points over v4-full &
+\textbf{Real but insufficient} &
+--\textsuperscript{j} \\
+\addlinespace
+PubMed knowledge &
+\texttt{eval\_incorpus}: questions generated from the abstracts that entered the corpus &
+5\,394 questions &
+Accuracy: v7 0.8517, d03 0.8526, base 0.8602 &
+\textbf{Not learned} (PubMed removed from v9) &
+--\textsuperscript{k} \\
+\addlinespace
+Teacher quality &
+\texttt{v9} (133\,470 records = v4 + 18\,272 MCQ distilled from Qwen3.8-27B, no PubMed) vs.\ on-policy \texttt{control} (41\,545); EUNACOM, 5 shuffles &
+27B: 1; v9, \texttt{control}: 5 shuffles &
+Teacher 0.9015 (2.5 pts better); student v9 $0.8631\pm0.0042$, \textbf{worse} than \texttt{control} $0.8766\pm0.0048$; worst NLL in the table (3.196)\textsuperscript{l} &
+Rejected &
+\S GRPO-7.6 (limitation in HF cards only); \S GRPO-4.8\textsuperscript{m} \\
+\addlinespace
+Seed variability &
+Accuracy s.d.\ across 5 answer-option shuffles on EUNACOM &
+5 shuffles &
+$\sigma\approx0.005$ (SFT/merge rows: 0.0033--0.0051)\textsuperscript{n} &
+Bounded &
+--\textsuperscript{o} \\
+\addlinespace
+The recipe &
+\texttt{control} (41\,545 records, pure on-policy, no new knowledge) against the reference total damage &
+\texttt{control}: 5 shuffles; reference ``base'': --\textsuperscript{p} &
+\textbf{Corrected:} the $-0.37$ is the gap between two runs of the \emph{same checkpoint} (0.8804 vs.\ $0.8766\pm0.0048$), a bound on run-to-run noise, not a measured recipe cost. Original: ``$-0.37$ of $-1.72$''\textsuperscript{p} &
+\textbf{Corrected: not measured as a cost} (noise bound). Original: ``real but minor'' &
+--\textsuperscript{q} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.4em}
+\begin{minipage}{\textwidth}
+\scriptsize
+\textsuperscript{a}\,The $n$ of the ceiling/floor runs and the set on which the p50 values (649 / 1\,768) were measured are not recorded; which 9B run gives 1\,768 is not stated either (the logbook reports p50 1\,732 for the base and 1\,803 for \texttt{control}).
+\textsuperscript{b}\,No logbook entry; see project history \S7.1 and \S8.
+\textsuperscript{c}\,Only ``$-1.0$ point, $p=0.75$'' is recorded; the contrast, set and $n$ are not. Distinct from the later reasoning-prefill experiment (\S GRPO-13, App.~C.3), where forcing Spanish reasoning \emph{does} cost \texttt{control} $-2.4$ points on EUNACOM ($n=1\,229$, $p=0.002$) and $-3.8$ on MedQA-es ($n=1\,041$, $p=2.7\cdot10^{-4}$); the two have not been reconciled.
+\textsuperscript{d}\,No logbook entry for this experiment; see history \S8. Related but distinct: \S GRPO-13, \S GRPO-20.
+\textsuperscript{e}\,Neither the \texttt{max\_new} value nor the resulting accuracy is recorded. Unresolved: the only 5-seed ``base'' run in the sources ($0.8804\pm0.0044$, \S GRPO-4.1; $0.8804\pm0.0040$ in A.2 before the erratum) is the mislabeled \texttt{control} run. If the second rejection relied on it, it does not test the genuine base. The 30-Sep note states the rejections stand; this cannot be verified from the sources.
+\textsuperscript{f}\,No logbook entry; see history \S3.5 and \S8. Logbook \S6 measures a different truncation effect (top-25 \texttt{\#\# Final Response} loop, not the base): 51 answers recomputed, 0 changed letter.
+\textsuperscript{g}\,Neither $n$ nor effect size is recorded (only ``no effect'').
+\textsuperscript{h}\,No logbook entry; see history \S4.4 and \S8. \S GRPO-4.7 covers the index-derived seed in the RL pool (a different use of the same convention).
+\textsuperscript{i}\,Evaluation $n$ and the v4/v5 accuracies behind $+7.5$ are not recorded. Checkpoint-vs-checkpoint comparison: unaffected by the erratum.
+\textsuperscript{j}\,No logbook entry; see history \S4.3 and \S8.
+\textsuperscript{k}\,No logbook entry; see history \S4.3, \S8, A.6. The erratum explicitly keeps the base \texttt{incorpus} value (0.8602). \texttt{control} and v9 were not measured on \texttt{incorpus}.
+\textsuperscript{l}\,The reference for ``2.5 pts better'' is not stated; it is consistent with $0.9015-0.8766$ (\texttt{control}). The student is worse than \texttt{control}; against the genuine base (0.8259) v9 is $+3.7$ above. The verdict stands (same-harness checkpoint comparison).
+\textsuperscript{m}\,\S GRPO-4.8 compares the 27B (0.9015) with ``0.8804 of the base'', which is the mislabeled \texttt{control} run.
+\textsuperscript{n}\,A.2 s.d.: \texttt{control} 0.0048, \texttt{eu\_v7} 0.0047, v9 0.0042, d03 0.0033, d04 0.0051, d05 0.0049. The genuine-base s.d.\ under this protocol is pending recomputation (the former 0.0040 belonged to the mislabeled run). Later sweep (App.~C.4, GB10, 5 orders): 0.0036--0.0059.
+\textsuperscript{o}\,No logbook entry for this experiment; see history \S8 and A.2. Related: \S GRPO-17 (two greedy runs of the same model on the same GB10 differ by $-1.5$ points on $n=200$, 6 flips).
+\textsuperscript{p}\,Original: ``the recipe explains $-0.37$ of $-1.72$ of the damage''; both were computed against the mislabeled ``base'' (0.8804). No corrected recipe cost against the genuine base is recorded, hence ``--''.
+\textsuperscript{q}\,No logbook entry for the experiment; see history \S4.3 and \S8. Related: \S GRPO-5 (choice of \texttt{control} as GRPO init).
+\end{minipage}
+\end{table*}

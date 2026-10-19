@@ -1,0 +1,356 @@
+% Supplementary Table S1 -- evaluation protocol per run batch.
+% Fragment for \input in a single-column document; requires booktabs, longtable, array.
+% Sources: docs/BITACORA.md (GRPO-6..GRPO-8 old format; §GRPO-9..§GRPO-26), HISTORIA.md (§5, §6.6, §7, §10, §12,
+%          Appendix A, Appendix C), and the .meta/.sh/.log/.md files under ~/higia_runs/<task>/.
+% Convention: "--" = not recorded in the sources (never zero); every "--" carries a numbered note.
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1\linewidth}}
+\begin{longtable}{@{}L{0.11}L{0.08}L{0.12}L{0.11}L{0.12}L{0.08}L{0.20}L{0.08}@{}}
+\caption{Evaluation protocol for every run batch that produced citable figures.
+A100: the project's 8$\times$A100 cluster (no node recorded). GB10: DGX Spark, nodes
+\emph{octopus} (spark-60c3) and \emph{pegasus} (spark-cfea), vLLM 0.31.0. Unless another script is named,
+the Spark harness is \texttt{eval\_vllm.py} @\texttt{cdd58ed} (sha256 \texttt{a05569a6}\ldots).
+``greedy, no $K$'': a single greedy pass without option shuffles; question-sampling seeds (T3, T6, C2) are not option shuffles.
+``--'': not recorded in the sources (never zero); see the numbered notes below the table.}
+\label{tab:s1-protocols}\\
+\toprule
+Batch & Date & Hardware (A100/GB10, node) & Harness commit & $K$ and shuffle seeds & \texttt{max\_new} & Models $\times$ sets & BITACORA entry (or HISTORIA) \\
+\midrule
+\endfirsthead
+\multicolumn{8}{@{}l}{\emph{Table~\ref{tab:s1-protocols}, continued}}\\
+\toprule
+Batch & Date & Hardware (A100/GB10, node) & Harness commit & $K$ and shuffle seeds & \texttt{max\_new} & Models $\times$ sets & BITACORA entry (or HISTORIA) \\
+\midrule
+\endhead
+\midrule
+\multicolumn{8}{@{}r}{\emph{continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+%
+UQ 2025 ($K=10$) &
+--\textsuperscript{1} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+$K=10$ sampled passes ($T=0.6$, top-$p$ 0.9), each with its own shuffle, + 1 greedy; seeds --\textsuperscript{4} &
+--\textsuperscript{5} &
+19 models (2025 bases and SFTs of Qwen3.5-9B, Llama-3.1-8B, Qwen1.5-MoE, Salamandra-7B) $\times$ EUNACOM original (1229) &
+HISTORIA §5, A.1 (no BITACORA entry) \\
+\addlinespace
+UQ GRPO ($K=4$) + published probe &
+--\textsuperscript{6} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+$K=4$ sampled passes ($T=0.6$, top-$p$ 0.9), each with its own shuffle, + 1 greedy; seeds --\textsuperscript{4} &
+1024\textsuperscript{7} &
+\texttt{qwen\_grpo}, \texttt{llama\_grpo} $\times$ EUNACOM original (1229); the published probe/logit lens uses the greedy pkl files &
+GRPO-7.3, GRPO-7.4; HISTORIA A.1, §9.7--9.8 \\
+\addlinespace
+UQ of \texttt{control} (A.1-bis) &
+29-Sep-2026 (10\,h\,19\,min) &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+$K=4$, ``the same $K=4$ shuffles'' as \texttt{qwen\_grpo}, + 1 greedy; seeds --\textsuperscript{4} &
+--\textsuperscript{8} &
+\texttt{control} $\times$ EUNACOM original (1229) &
+HISTORIA A.1-bis (no BITACORA entry) \\
+\addlinespace
+Calibration, 5 shuffles (A.2) &
+--\textsuperscript{9} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+5 shuffles euS1--euS5 for 7 models; $n=1$ for 4 (\texttt{q27b}, \texttt{wise03}, \texttt{wise05}, \texttt{wise07}); seeds --\textsuperscript{9} &
+--\textsuperscript{9} &
+11 models $\times$ EUNACOM original (1229) &
+HISTORIA A.2, §7.3 (no BITACORA entry) \\
+\addlinespace
+SFT six-condition matrix (A.5) &
+--\textsuperscript{10} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+--\textsuperscript{10} &
+--\textsuperscript{10} &
+base, \texttt{control}, \texttt{d03}, \texttt{v7}, \texttt{v9} $\times$ 6 EUNACOM conditions (1229/1228) &
+HISTORIA §6.6, A.5 (cited in BITACORA as ``§34'', absent from that file)\textsuperscript{10} \\
+\addlinespace
+Open generation and non-MCQ tasks (original A.6) &
+--\textsuperscript{11} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+greedy, no $K$; NUBes: $\pm$ over 3 prompt wordings\textsuperscript{11} &
+no budget: 8192 NER / 6144 NUBes; with budget: \texttt{--think\_budget 2048 --respuesta\_max 4096}\textsuperscript{11} &
+base, \texttt{control}, \texttt{d03}, \texttt{v7}, \texttt{v9} $\times$ DisTEMIST (250), CasiMedicos-Arg, NUBes, \texttt{incorpus} (not every cell measured) &
+HISTORIA A.6, §7.4 (no BITACORA entry) \\
+\addlinespace
+GRPO Run 1 evaluation (\texttt{control} $\to$ \texttt{qwen\_grpo}) &
+--\textsuperscript{12} &
+A100 (8$\times$A100, same machine as training) &
+--\textsuperscript{3} (\texttt{eval\_grpo.sh}, fixed 16-Sep-2026) &
+--\textsuperscript{12} &
+--\textsuperscript{12} &
+14 checkpoints $\times$ EUNACOM original; \texttt{final}, \texttt{checkpoint-200}, \texttt{checkpoint-100} $\times$ long battery (6 conditions, medqa\_es, medbullets\_es, medxpertqa\_es, peru22, careqa, 523-item multi-format held-out); DisTEMIST/NUBes canaries at steps 0/100/200 &
+GRPO-6 \\
+\addlinespace
+Four GRPO runs $\times$ 11 sets (A.3) &
+--\textsuperscript{13} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+greedy, no $K$ &
+Qwen 4096; Llama --\textsuperscript{13} &
+\texttt{control}, \texttt{qwen\_grpo}, \texttt{llama\_v2}, \texttt{llama\_grpo} $\times$ 11 sets (6 EUNACOM conditions, medqa\_es, medbullets\_es, medxpertqa\_es, peru22, careqa) &
+GRPO-7.2; HISTORIA A.3, §9.6 \\
+\addlinespace
+External models, MCQ (A.4) &
+--\textsuperscript{14} &
+A100 (cluster)\textsuperscript{2} &
+--\textsuperscript{3} &
+greedy, no $K$ &
+--\textsuperscript{14} &
+15 external models $\times$ 10 sets (6 conditions, peru22, medqa\_es, medbullets\_es, medxpertqa\_es; \texttt{meditron7} without medqa\_es and medxpertqa\_es) &
+GRPO-8; HISTORIA §10, A.4 \\
+\addlinespace
+External models, open generation (A.6-bis) &
+29/30-Sep-2026 (FIN\_ABIERTA 01:14 on 30-Sep; \texttt{openbio8}, \texttt{med42\_8} redone on 30-Sep) &
+A100 (cluster)\textsuperscript{2} &
+@\texttt{cdd58ed}\textsuperscript{15} &
+greedy, no $K$ &
+8192 NER / 6144 NUBes (capped for \texttt{med42\_8}, \texttt{openbio8} by \texttt{max\_position\_embeddings}=8192) &
+9 models $\times$ DisTEMIST, SympTEMIST, DrugTEMIST (250 each) + NUBes (1500) &
+§GRPO-9; HISTORIA A.6-bis \\
+\addlinespace
+Exp.~1: GRPO inits, open generation &
+06/07-Oct-2026 &
+GB10: octopus (\texttt{control} NER and NUBes 0/2; \texttt{qwen\_grpo}), pegasus (\texttt{llama\_v2}, \texttt{llama\_grpo}; \texttt{control} NUBes 1/2) &
+\texttt{eval\_ner\_clinico.py} (\texttt{99761cc0}\ldots) and \texttt{eval\_nubes.py} (\texttt{b12f08b5}\ldots) @\texttt{cdd58ed} &
+greedy, no $K$ &
+8192 NER / 6144 NUBes &
+\texttt{control}, \texttt{llama\_v2} (+ \texttt{qwen\_grpo}, \texttt{llama\_grpo} re-run as environment control) $\times$ DisTEMIST, SympTEMIST, DrugTEMIST (250) + NUBes (1500) &
+§GRPO-10 \\
+\addlinespace
+Exp.~2: in-house SFTs, open generation &
+07-Oct-2026 (budget controls \texttt{exp2/tb}: base 11-Oct, \texttt{eu\_v7} 13-Oct) &
+GB10: octopus (base), pegasus (\texttt{d03}, \texttt{eu\_v7}, \texttt{v9}) &
+\texttt{eval\_ner\_clinico.py} / \texttt{eval\_nubes.py} @\texttt{cdd58ed} &
+greedy, no $K$ &
+8192 NER / 6144 NUBes (\texttt{tb} controls: \texttt{--think\_budget 2048}) &
+base, \texttt{d03}, \texttt{eu\_v7}, \texttt{v9} $\times$ DisTEMIST, SympTEMIST, DrugTEMIST (250) + NUBes (1500) &
+§GRPO-11 \\
+\addlinespace
+Exp.~3: genuine base on translated sets &
+11-Oct-2026 &
+GB10: octopus + pegasus (2 round-robin shards) &
+@\texttt{cdd58ed}\textsuperscript{16} &
+greedy, no $K$ &
+4096 &
+base $\times$ medqa\_es (1041), medbullets\_es (230), medxpertqa\_es (914) &
+§GRPO-12 \\
+\addlinespace
+Exp.~4: reasoning prefill on EUNACOM &
+12-Oct-2026 &
+GB10: octopus (\texttt{qwen\_grpo}; \texttt{control} 0/2), pegasus (\texttt{llama\_grpo}; \texttt{control} 1/2) &
+@\texttt{cdd58ed} &
+greedy, no $K$ (bootstrap CI, 2000 resamples, seed 0) &
+Qwen 4096 (\texttt{native}); Llama 3072 (\texttt{markdown}) &
+\texttt{qwen\_grpo}, \texttt{control}, \texttt{llama\_grpo} $\times$ EUNACOM original (1229) $\times$ 3 conditions (A free, B Spanish, C English) &
+§GRPO-13 \\
+\addlinespace
+Exp.~5: trilingual logit lens &
+12-Oct 18:30 to 13-Oct 10:13, 2026 &
+GB10: octopus (3 Qwen), pegasus (3 Llama) &
+@\texttt{cdd58ed} (\texttt{exp5\_config.yaml}; \texttt{logit\_lens\_v2.py}, \texttt{probe\_layerwise.py} unmodified) &
+greedy, no $K$ &
+1024 &
+base, \texttt{control}, \texttt{qwen\_grpo}, \texttt{llama31\_instruct}, \texttt{llama\_v2}, \texttt{llama\_grpo} $\times$ EUNACOM original (1229) &
+§GRPO-14 \\
+\addlinespace
+T2: valid JSON v2 (re-parse) &
+13-Oct-2026 &
+--\textsuperscript{17} (no generation) &
+\texttt{parse\_json\_v2.py} @\texttt{7cb0d72}; \texttt{eval\_ner\_clinico.py} @\texttt{cdd58ed} untouched &
+n/a (re-parse of greedy outputs) &
+8192, inherited from the NER generations &
+15 models (9 from A.6-bis + 4 from Exp.~2 + 2 from Exp.~1) $\times$ DisTEMIST, SympTEMIST, DrugTEMIST &
+§GRPO-15 \\
+\addlinespace
+T3: GB10/A100 MCQ drift &
+13-Oct-2026 (12:07--12:27) &
+GB10: octopus &
+@\texttt{cdd58ed}\textsuperscript{16} &
+greedy, no $K$ (200-question sample, seed 20261013; not a shuffle) &
+4096 &
+\texttt{control} $\times$ EUNACOM original ($n=200$), vs.\ the archived A100 run and the GB10 Exp.~4 run &
+§GRPO-17 \\
+\addlinespace
+T1: budget-regime ablation &
+13-Oct-2026 &
+GB10: octopus (\texttt{qwen\_grpo}, \texttt{medgemma27}; fixed-phase-1 run of \texttt{medgemma27}), pegasus (\texttt{med42\_8}, \texttt{huatuo8}; fixed-phase-1 runs of \texttt{qwen\_grpo}, \texttt{med42\_8}, \texttt{huatuo8}, \texttt{eu\_v7}) &
+\texttt{eval\_ner\_clinico.py} (\texttt{99761cc0}\ldots) @\texttt{cdd58ed}; wrapper \texttt{presupuesto\_corregido.py} (\texttt{abd5ff70}\ldots), commit --\textsuperscript{18} &
+greedy, no $K$ &
+\texttt{--think\_budget 2048 --respuesta\_max 4096} &
+\texttt{qwen\_grpo}, \texttt{medgemma27}, \texttt{med42\_8}, \texttt{huatuo8} (+ \texttt{eu\_v7} from \texttt{exp2/tb}) $\times$ DisTEMIST (250) &
+§GRPO-18 \\
+\addlinespace
+A.6 re-run with budget v2 (a6tb) &
+13-Oct-2026 &
+GB10: octopus (base, \texttt{control}, \texttt{eu\_v7}), pegasus (\texttt{d03}, \texttt{v9}) &
+\texttt{eval\_ner\_clinico.py} @\texttt{b9b19f7} (\texttt{c54c0f44}\ldots, \texttt{PRESUPUESTO\_VERSION} v2) &
+greedy, no $K$ &
+\texttt{--think\_budget 2048 --respuesta\_max 4096} &
+base, \texttt{control}, \texttt{d03}, \texttt{eu\_v7}, \texttt{v9} $\times$ DisTEMIST, SympTEMIST, DrugTEMIST (250) &
+§GRPO-19 \\
+\addlinespace
+T7: reasoning prefill on MedQA-es &
+14-Oct-2026 &
+GB10: octopus (\texttt{qwen\_grpo}), pegasus (\texttt{control}) &
+@\texttt{cdd58ed} &
+greedy, no $K$ &
+4096 &
+\texttt{qwen\_grpo}, \texttt{control} $\times$ medqa\_es (1041) $\times$ 3 conditions (A, B, C) &
+§GRPO-20; HISTORIA C.3 \\
+\addlinespace
+T5: lens with clean targets &
+14-Oct-2026 &
+GB10: octopus (3 Qwen), pegasus (3 Llama)\textsuperscript{19} &
+\texttt{t5\_lens.py}, commit --\textsuperscript{18} (Exp.~5 lens @\texttt{cdd58ed} unmodified) &
+n/a (no new generation; reuses the Exp.~5 greedy outputs) &
+1024, inherited from Exp.~5 &
+6 Exp.~5 checkpoints $\times$ EUNACOM original (1229) &
+§GRPO-21; HISTORIA C.1 \\
+\addlinespace
+T6: lens truncation &
+14-Oct-2026 &
+GB10: octopus &
+\texttt{exp5\_lens.py gen} + \texttt{t5\_lens.py}, commit --\textsuperscript{18} &
+greedy, no $K$ (100-question subset, seed 20261014; not a shuffle) &
+4096 (new) vs.\ 1024 (Exp.~5) &
+base, \texttt{control}, \texttt{qwen\_grpo} $\times$ EUNACOM original ($n=100$) &
+§GRPO-22; HISTORIA C.2 \\
+\addlinespace
+T8: WiSE-FT $\alpha$ sweep &
+14/15-Oct-2026\textsuperscript{20} &
+GB10: pegasus (\texttt{d03}, \texttt{d06}), octopus (\texttt{d07}, \texttt{d08}) &
+@\texttt{cdd58ed} &
+$K=5$ orders: canonical S0 + S1--S4 (\texttt{make\_shuffled\_variants}, seeds 01--04) &
+4096 &
+\texttt{d03}, \texttt{d06}, \texttt{d07}, \texttt{d08} $\times$ EUNACOM original (1229) $\times$ 5 orders &
+§GRPO-23; HISTORIA C.4 \\
+\addlinespace
+T9: NUBes variance &
+15-Oct-2026\textsuperscript{20} &
+GB10: octopus (\texttt{qwen\_grpo}, \texttt{medgemma27}; \texttt{control} order 5), pegasus (\texttt{d03}; \texttt{control} orders 1--4) &
+\texttt{eval\_nubes.py} (\texttt{b12f08b5}\ldots, the @\texttt{cdd58ed} sha in §GRPO-10) &
+$K=5$ sentence orders (\texttt{random.Random(k).shuffle}, $k=1$--5); greedy, prompt variant 1 &
+6144\textsuperscript{21} &
+\texttt{qwen\_grpo}, \texttt{d03}, \texttt{control}, \texttt{medgemma27} $\times$ NUBes (1500) $\times$ 5 orders &
+§GRPO-24; HISTORIA C.5 \\
+\addlinespace
+C2: MCQ drift with margins &
+16-Oct-2026 &
+--\textsuperscript{17} (no generation; reuses T3 on octopus, the archived A100 run and Exp.~4) &
+\texttt{c2\_margen.py}, commit --\textsuperscript{18}; generations by \texttt{eval\_vllm.py} \texttt{a05569a6}\ldots @\texttt{cdd58ed} &
+n/a (200-question sample, seed 20261013) &
+4096, inherited &
+\texttt{control} $\times$ EUNACOM original ($n=200$), 3 run pairs &
+§GRPO-25 \\
+\addlinespace
+C1: \texttt{d09}, 5 orders &
+16-Oct-2026 &
+GB10: pegasus (S0--S2), octopus (S3--S4) &
+@\texttt{cdd58ed} &
+$K=5$ orders: S0 + S1--S4 (seeds 01--04), as in T8 &
+4096 &
+\texttt{d09} $\times$ EUNACOM original (1229) $\times$ 5 orders &
+§GRPO-26 \\
+\addlinespace
+C1: \texttt{d09} on \texttt{noto} &
+16-Oct-2026 &
+GB10: pegasus &
+@\texttt{cdd58ed} &
+greedy, no $K$ &
+4096 &
+\texttt{d09} $\times$ \texttt{noto} (1229), paired with S0 &
+§GRPO-26 \\
+\addlinespace
+C1: \texttt{d09} G-NLL &
+16-Oct-2026 &
+GB10: octopus &
+\texttt{uq/exp5/exp5\_lens.py} (\texttt{39cb9634}\ldots), commit --\textsuperscript{18} &
+greedy, no $K$ &
+1024 &
+\texttt{d09} $\times$ EUNACOM original (1229) &
+§GRPO-26 \\
+\addlinespace
+C1: \texttt{d09} semantic entropy &
+16-Oct-2026\textsuperscript{22} &
+GB10: octopus (seeds 0--3), pegasus (seeds 4--9) &
+\texttt{uq/se\_gen.py} (\texttt{0c4c3186}\ldots), commit --\textsuperscript{18} &
+$K=10$ ($T=0.6$, top-$p$ 0.9, sampling seed = index); shuffles \texttt{make\_shuffled\_variants} seed00--09 (00--04 = those of T8) &
+1024 &
+\texttt{d09} $\times$ EUNACOM original (1229) $\times$ 10 &
+§GRPO-26 \\
+\addlinespace
+O1: base semantic entropy &
+19-Oct-2026\textsuperscript{23} &
+GB10: octopus (seeds 7--9) and pegasus (seeds 0--6) &
+\texttt{uq/se\_gen.py} (\texttt{0c4c3186}\ldots), commit --\textsuperscript{18} &
+$K=10$ ($T=0.6$, top-$p$ 0.9); shuffles seed00--09 (those of \texttt{d09}) &
+1024 &
+base $\times$ EUNACOM original (1229) $\times$ 10 &
+§GRPO-27\textsuperscript{23} \\
+\addlinespace
+O2: \texttt{d09} with prefill A/B/C &
+19-Oct-2026\textsuperscript{23} &
+GB10: octopus &
+@\texttt{cdd58ed} &
+greedy, no $K$ &
+4096 &
+\texttt{d09} $\times$ EUNACOM original (1229) $\times$ 3 conditions (A free, B Spanish, C English; Exp.~4 design) &
+§GRPO-28\textsuperscript{23} \\
+\end{longtable}
+
+\noindent\textbf{Notes.}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Date of the 2025 UQ batch not recorded: HISTORIA (§2, A.1, A.7) only says ``2025 batch''; \texttt{uq/exp5/exp5\_config.yaml} mentions ``July pkl files'' of base/llama\_base/llama\_v2 with no year.
+\item No source names a node. These batches are assigned to the 8$\times$A100 cluster because their sources say ``cluster'' or describe them that way:
+  UQ 2025, UQ GRPO and A.5 are ``published cluster references'' in \texttt{c1/c1\_alpha09.md};
+  A.1-bis runs on the cluster path \texttt{/data/higia\_train/vllm/control} and is queued ``on the 8 GPUs'' (HISTORIA §12);
+  A.2 is the ``cluster euS1--5 protocol'' (§GRPO-23);
+  A.3/A.4 run on the ``A100 cluster (A.4)'' (§GRPO-12, §GRPO-16);
+  A.6/A.6-bis are compared as ``A100$\leftrightarrow$GB10 drift'' (§GRPO-10, §GRPO-11).
+\item Harness commit not recorded in BITACORA or HISTORIA for the cluster batches (rows 1--9). Only the scripts are named: the \texttt{higia/shared/uq} pipeline and \texttt{compute\_uq.py} (UQ), \texttt{eval\_grpo.sh} and \texttt{eval\_vllm.py} (GRPO, A.4), \texttt{eval\_ner\_clinico.py} and \texttt{eval\_nubes.py} (A.6).
+\item Shuffle seeds not recorded. HISTORIA §5 and GRPO-7.3 only say that each sampled pass has ``its own shuffle''.
+\item \texttt{max\_new} for UQ 2025: the sources disagree.
+  HISTORIA §3.5 says 26.5\% of the outputs behind the base's 0.8259 (the same greedy accuracy as in A.1) were cut at \texttt{max\_new}=4096.
+  \texttt{exp5\_config.yaml} says the July pkl files of qwen\_base/llama\_base/llama\_v2 use \texttt{max\_new} 3072.
+  \texttt{c1\_alpha09.md} gave \texttt{max\_new} 1024 for the sampled passes of the ``A.1/run\_all protocol''.
+  Verified on 19-Oct on the base pkl files: maximum gen\_len 3072, with 17/1229 questions at the cap. The value is 3072; the 1024 was an error, corrected in \texttt{c1\_alpha09.md} and §GRPO-27.
+\item Date not recorded: GRPO-7 is undated. HISTORIA §12 (29-Sep-2026) already treats the batch as done.
+\item \texttt{max\_new}=1024 is not in GRPO-7. It comes from \texttt{exp5\_config.yaml} (``= MAX\_NEW of run\_queue\_grpo.sh'') and from §GRPO-14, which says the 1024-token truncation happens ``as in the published batch''.
+\item HISTORIA says ``same protocol'' as \texttt{qwen\_grpo} but does not give the \texttt{max\_new} value.
+\item A.2: date, \texttt{max\_new} and seeds not recorded. The euS1--euS5 prompts are cluster-side and not in the repository (§GRPO-12, §GRPO-23). The \texttt{eu\_base} accuracy (0.8259) does not come from the 5 shuffles: its spread is ``pending recomputation'' (erratum).
+\item A.5: date, $K$ and \texttt{max\_new} not recorded. GRPO-6.1 cites it as ``§34'', a section number that does not exist in \texttt{docs/BITACORA.md}. The base row was replaced on 30-Sep-2026 (erratum) with values from another run whose protocol is not recorded either.
+\item A.6: date not recorded.
+  \texttt{max\_new} without a budget is deduced from §GRPO-11 (``the token cap matches'' A.6-bis).
+  With a budget, the regime is that of \texttt{cola\_ner\_budget.sh} (§GRPO-18).
+  No protocol is recorded for CasiMedicos-Arg or \texttt{incorpus}.
+  HISTORIA C.5 says the NUBes $\pm$ comes from 3 prompt wordings; §GRPO-10 calls them ``repetitions''.
+\item Run~1: date, $K$ and \texttt{max\_new} not recorded in GRPO-6. The only dates are that the run died on 11-Sep and that the \texttt{eval\_grpo.sh} analysis was fixed on 16-Sep-2026.
+\item A.3: date and Llama \texttt{max\_new} not recorded. Qwen 4096: §GRPO-12 gives \texttt{--max\_new 4096} as the A.4 protocol, which contains the A.3 rows. Exp.~4 (§GRPO-13) used 3072 with \texttt{markdown} for \texttt{llama\_grpo}, but does not attribute that value to A.3.
+\item A.4: date not recorded, and the \texttt{max\_new} sources conflict. §GRPO-12/§GRPO-17 describe the A.4 protocol with \texttt{--max\_new 4096}. §GRPO-8.3 says the harness requested a 2419-token context for \texttt{meditron7}, which is incompatible with 4096, and that the model runs with \texttt{max\_new} 1400. The value actually used for the external models is not recorded.
+\item @\texttt{cdd58ed} is stated only in §GRPO-10 (``the A.6-bis harness, unmodified, @cdd58ed''); §GRPO-9 and HISTORIA record no commit. The \texttt{--plantilla\_de} patch and the \texttt{max\_position\_embeddings} cap were added to redo \texttt{openbio8} and \texttt{med42\_8}, so the first pass may have used an earlier version.
+\item The same script has different commit labels; the \texttt{eval\_vllm.py} sha256 is identical in both cases (\texttt{a05569a6}\ldots), so the script is the same. T3: BITACORA says @\texttt{cdd58ed}, while \texttt{t3/control\_gb10\_200.meta} says \texttt{repo@109331c}. Exp.~3: the \texttt{.meta} says ``@cdd58ed (=8335491 for this script)''.
+\item Re-analysis without generation (T2, C2): where it ran is not recorded.
+\item Commit not recorded for scripts outside the harness; the sources give only a sha256: \texttt{t5\_lens.py}, \texttt{presupuesto\_corregido.py} (\texttt{abd5ff70}\ldots), \texttt{exp5\_lens.py} in T6/C1 (\texttt{39cb9634}\ldots), \texttt{uq/se\_gen.py} (\texttt{0c4c3186}\ldots). \texttt{c2\_margen.py} has neither a commit nor a sha256.
+\item The pegasus assignment for the Llama part of T5 comes from the plan in \texttt{p1/cola\_p1.sh}. Only the Qwen outputs exist locally (\texttt{t5/out/\{base,control,qwen\_grpo\}}, octopus, 14-Oct 17:49--20:22).
+\item Run dates differ from entry dates.
+  T8 ran from 14-Oct 18:47 to 15-Oct 07:50 (\texttt{.meta} files); its entry is dated 15-Oct.
+  T9 ran on 15-Oct (\texttt{t9/salida/meta.txt}; octopus 07:50--21:15); its entry is dated 16-Oct. Pegasus orders 2--4 have no local end time: the files were synced on 16-Oct at 08:33.
+\item 6144 is the \texttt{eval\_nubes.py} default (§GRPO-10); \texttt{cola\_p1.sh} and \texttt{cola\_t9b.sh} pass no \texttt{--max\_new}.
+\item Only seeds 0--3 (octopus) have a local timestamp (16-Oct 15:35--17:47); there is no local pegasus log.
+\item O1 and O2 (19-Oct-2026). Launch of \texttt{o1/cola\_o.sh} at 09:48 (\texttt{o1/estado\_\{octopus,pegasus\}.log}, \texttt{o2/salida/d09.meta}).
+  O2: octopus, 09:48--13:27. O1: pegasus (seeds 0--6) 09:48--13:36; octopus (seeds 7--9) 13:27--15:05.
+\end{enumerate}
+\endgroup
