@@ -1718,6 +1718,13 @@ J-lens:      J_l = E_corpus[ ∂h_final / ∂h_l ]      # [d_model, d_model]
 
 ## B.1 El logit lens: qué se guarda y qué dijo
 
+> **Cifras superadas.** El 74,1 / 92,0 % y el 12 / 43 % de esta sección salen del
+> mapeo de targets viejo, que metía letras de alternativas y el espacio en los
+> buckets. Las cifras vigentes, con targets limpios (v2) y el control de
+> truncamiento, están en el **Apéndice C.1–C.2** (BITACORA §GRPO-21/22). La lectura
+> cualitativa se sostiene acotada: el «inglés profundo» aparece durante el
+> razonamiento, no en la respuesta.
+
 Por pregunta, arrays de `(tokens × capas)` — típicamente 1024 × 33:
 
 | campo | qué es |
