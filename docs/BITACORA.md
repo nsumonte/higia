@@ -2510,3 +2510,20 @@ En su lugar conviene reportar la curva.
   - `higia-grpo-resultados` es privado: da 401 sin token, y según su README no trae el base.
 
 **Archivos.** `~/higia_runs/term2/` (`term2_report.md`, `valida_p2.py`, `valida_p2.json`, `term2_insumos.json`, `qwen_grpo_uq/`, `d09_adaptador/`, `hf_uq/`).
+
+**Adenda §GRPO-31 (21-oct, con `HF_TOKEN` del usuario, solo como variable de entorno).**
+- **Fuentes privadas:**
+  - `higia-uq-hidden-states@4e829c3/pre_grpo/{salamandra_base,salamandra_v1,qwenMoE_base,qwenMoE_v4,qwen_v4_top25}.tar`;
+  - `higia-grpo-resultados@a171a83/evaluaciones/{qwen_init/init,grpo_control_r1c/final}__peru22.jsonl`.
+- **Validación:** `compute_uq.py` reproduce exactas las 5 filas A.1, y peru22 del cluster reproduce A.4 (control 0.8299, GRPO 0.8346).
+- **Majvote:**
+  - Salamandra base 0.211, +SFT 0.540;
+  - MoE base 0.344, +SFT 0.545.
+  - **Hallazgo:** los bases de Salamandra y MoE tienen **K = 3** (seed00–02), no 10. Con K = 3, los +SFT dan 0.497 y 0.481. La tabla publicada compara K distintos.
+- **Terminación de las bases débiles:** sigue en «--». A.1 no registra `finished`, y sus topes son heterogéneos (1024 en las bases débiles y en v4, 3072 en Qwen base y Llama).
+  - El greedy de v4 (0.867) se midió con 774/1229 respuestas en el tope de 1024.
+- **peru22 del cluster:** NLL de control **2.336** y de GRPO 2.571; prueba pareada control–GRPO 39/44, p = 0.661.
+  - El base sigue sin JSONL en ningún repo. Va a la cola GB10.
+- **En cola:**
+  - octopus: `peru22/cola_peru.sh`, base y luego qwen_grpo;
+  - pegasus: control y luego `t3v4/cola_t3v4.sh`, v4 (`nsumonte/higia-qwen3.5-9b-v4-top25-1ep@04dd0ed`) en EUNACOM S0 con max_new 4096.
