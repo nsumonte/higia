@@ -2527,3 +2527,24 @@ En su lugar conviene reportar la curva.
 - **En cola:**
   - octopus: `peru22/cola_peru.sh`, base y luego qwen_grpo;
   - pegasus: control y luego `t3v4/cola_t3v4.sh`, v4 (`nsumonte/higia-qwen3.5-9b-v4-top25-1ep@04dd0ed`) en EUNACOM S0 con max_new 4096.
+
+**Cierre de colas (21-oct).**
+
+*T3 (complementa §GRPO-29).* v4 = `nsumonte/higia-qwen3.5-9b-v4-top25-1ep@04dd0ed`, pesos del hub sha256 `39c3bd4b…`.
+- Convertido con `ckpt_para_vllm.py --base base` (sha `321854ce…`). Sin convertir, vLLM rechaza el formato del trainer.
+- `eval_vllm`, EUNACOM S0, 4096, en pegasus: **acc 0.8617** contra 0.8674 publicado (Δ −0.6, dentro de la deriva; sin alerta). **Terminación 0.622**, NLL 1.008.
+- Salida: `t3v4/salida/v4__euS0.jsonl` (sha `dc28484e…`).
+- Tabla 1, terminación de v4: -- → 0.622. Declarar que su greedy de 0.867 viene de A.1 (1024, 63 % cortadas), o reemplazarlo por 0.862 para que la fila salga de un solo protocolo.
+
+*P2 (complementa §GRPO-31).* peru22 en GB10, con el protocolo A.4 y los tres modelos:
+
+| modelo | acc | NLL | terminación |
+|---|---:|---:|---:|
+| base | 0.8411 | 0.912 | 0.681 |
+| control | 0.8392 | 2.087 | 0.704 |
+| qwen_grpo | 0.8392 | 2.537 | 0.889 |
+
+- Todo cae dentro de ±1 pt de A.4.
+- Prueba pareada base–control: 35/33, **p = 0.904**.
+- Tabla 2, PeruMedQA: McNemar -- → 0.90; NLL -- → 0.91 / 2.09 (GB10).
+- Archivos: `~/higia_runs/peru22/` (`cola_peru.sh`, `analiza_peru.py`, `peru22_tabla.md`, `peru22_resumen.json`).
