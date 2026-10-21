@@ -2476,3 +2476,37 @@ En su lugar conviene reportar la curva.
 - **Tabla 1, base 0.735:** viene de HISTORIA §3.5 (otra corrida). A.2 da 0.780. Las fuentes de la columna son heterogéneas (§3.5, §GRPO-7, T8, C1).
 
 **Archivos.** `~/higia_runs/term/` (`term_parse.py`, `term_resumen.json` con ruta y sha256 de cada JSONL, `term_report.md`).
+
+## §GRPO-31 — TERM-2: majvote de qwen_grpo y de las bases débiles por re-parseo; PeruMedQA sigue en «--» (21-oct-2026)
+
+*(Numerada §GRPO-31 por instrucción de la tarea; no existe una §GRPO-30 en este archivo.)*
+
+**Qué se hizo.**
+- Sin GPU. Se re-parsearon salidas existentes con funciones del arnés importadas:
+  - `uq/compute_uq.py`, ejecutado tal cual;
+  - `signo`, `clave`, `medir` y `leer`, extraídos del AST de `exp3/analiza_exp3.py`;
+  - `calibracion.metricas`.
+- Archivos en `~/higia_runs/term2/`.
+
+**Validaciones (exactas).**
+- d09, majvote: 0.8877 con K = 10 y 0.8820 con K = 4, vía `compute_uq.py` con un adaptador que solo renombra campos.
+- Filas A.1 de qwen_grpo, qwen_base, Llama base y Llama v1: idénticas a las publicadas.
+- MedQA-es: prueba pareada p = 0.2954 (32/42); NLL 0.6720 / 1.9390.
+- Medbullets-es: p = 0.4049 (14/9); NLL 1.4389 / 5.1615.
+- Ojo: 0.4049 redondea a 0.40; el 0.41 del paper es un doble redondeo.
+
+**Celdas nuevas.**
+- **qwen_grpo, majvote 0.881.**
+  - Fuente: tanda de UQ post-RL (`exp5/hf_ref/post_grpo/qwen_grpo.tar`, sha256 `165a4a62…`), K = 4 muestreadas con T = 0.6 y top-p 0.9, leídos de los pkl.
+  - Es majvote muestreado, no greedy sobre órdenes. Con K = 4, d09 da 0.882.
+  - El greedy 0.886 de la Tabla 1 es de otra corrida (A.4, 4096); el greedy de la tanda UQ es 0.8714.
+- **Llama-3.1-8B, majvote base 0.578 y +SFT (v1) 0.655.** Re-parseados de `higia-uq-llama_base@464b5e3` y `higia-uq-llama_v1@6945c3c` (públicos).
+- **Salamandra (0.211 / 0.540) y Qwen1.5-MoE (0.344 / 0.545).** Son valores publicados en A.1 con el mismo `compute_uq.py`, pero **no re-parseables**: sus salidas no están en los nodos ni en repos públicos. Se proponen con la marca «from A.1, not re-parsed».
+
+**Se quedan en «--».**
+- **Terminación de las 6 filas de bases débiles.** La tanda A.1 no registra `finished` (solo `gen_len`). `gen_len < max_new` sería una definición nueva, y además no es comparable: el base Qwen da 98,6 % por ese criterio, frente a 0.780 o 0.735 con `eval_vllm`.
+- **PeruMedQA, McNemar base–control y NLL.** No hay JSONL por pregunta de peru22 del base genuino. Viene de la corrección A.4 del 30-sep, en el cluster.
+  - Se buscó en los nodos (`*peru*`), en `exp3/ref`, en `t3/a100/evaluaciones` y en HF.
+  - `higia-grpo-resultados` es privado: da 401 sin token, y según su README no trae el base.
+
+**Archivos.** `~/higia_runs/term2/` (`term2_report.md`, `valida_p2.py`, `valida_p2.json`, `term2_insumos.json`, `qwen_grpo_uq/`, `d09_adaptador/`, `hf_uq/`).
