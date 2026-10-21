@@ -2423,3 +2423,56 @@ En su lugar conviene reportar la curva.
 - **Sección que toca:** el resultado del costo del idioma interno. No hay rótulos R3/R6 en el repo; ver `o2_d09_prefill.md`.
 
 **Archivos.** `~/higia_runs/o2/` (`o2_d09_prefill.md`, `o2_tabla.md`, `o2_resumen.json`, `salida/`).
+
+## §GRPO-29 — Tasas de terminación por re-parseo (TERM): 4 celdas de la Tabla 5 y 18 de la Tabla 6; v4 sigue en «--» (21-oct-2026)
+
+**Qué se hizo.**
+- Ningún cómputo nuevo: se re-parsearon JSONL existentes con `~/higia_runs/term/term_parse.py`.
+- Las definiciones se **importan**, no se reimplementan:
+  - **Generación abierta:** `agota()` y `TOPE` se extraen del AST de `exp2/entregables.py`, que no tiene guarda `__main__`. La agregación es la de su `term()`: 1 − Σ agotan / 2250 registros (750 NER con tope 8192 + 1500 NUBes con tope 6144; tope efectivo observado en openbio8/med42_8 NER).
+  - **MCQ:** el `finished` por registro de `eval_vllm.py` (`finish_reason == "stop"`), tasa sum/n; en 5 órdenes, la media (`t8_analiza.py`). Los shards de exp4 se cargan con `analiza_exp4.cargar`.
+
+**Validación (exacta).**
+- v7, generación abierta: 0.9676 (publicado 0.968).
+- d03, generación abierta: 0.8644 (publicado 0.864).
+- d03, MCQ T8: 0.9653 (publicado 0.965). **Ese 0.965 es la media de los 5 órdenes, no S0** (S0 = 0.9634).
+
+**T1, Tabla 5** (archivos A.6-bis, espejo de `higia-generacion-abierta@5b90b6c`, los mismos de los que salen los F1 de NER de cada fila):
+
+| modelo | term | agotan |
+|---|---:|---:|
+| qwen_grpo | 0.778 | 499/2250 |
+| MedGemma-27B | 0.998 | 4/2250 |
+| Med42-v2 | 0.999 | 2/2250 |
+| OpenBioLLM-8B | 0.998 | 4/2250 |
+
+- Sensibilidad: qwen_grpo re-medido en GB10 (exp1) da 0.768.
+
+**T2, Tabla 6.** Terminación A / B / C:
+
+| modelo, conjunto | A | B | C |
+|---|---:|---:|---:|
+| qwen_grpo, EUNACOM | 0.908 | 0.967 | 0.921 |
+| control, EUNACOM | 0.777 | 0.872 | 0.772 |
+| llama_grpo, EUNACOM | 0.999 | 1.000 | 1.000 |
+| qwen_grpo, MedQA-es | 0.799 | 0.892 | 0.780 |
+| control, MedQA-es | 0.597 | 0.701 | 0.589 |
+| d09, EUNACOM | 0.858 | 0.926 | 0.802 |
+
+- **Chequeo T7, exacto.** Entre las preguntas terminadas en A y B:
+  - qwen_grpo: n = 788, 0.939 vs 0.910, 28/5 discordantes;
+  - control: n = 558, 0.980 vs 0.966, 8/0.
+- El prefill en español **sube** la terminación en todas las filas Qwen (+6 a +10 puntos). Las caídas de accuracy de B no vienen de truncar más.
+
+**T3, v4: sigue en «--».**
+- El 0.867 / 0.876 de la Tabla 1 viene de la tanda de UQ del cluster (A.1, `run_queue_v4.sh`, `MAX_NEW=1024`), no de A.2/4096.
+- Esa tanda leía el checkpoint local `/data/higia_train/ckpts/higia_qwen3.5_9b_v4_top25_1ep/...` y escribía en `/data/higia_uq_v4`, ambos en el cluster.
+- Ni las salidas ni el checkpoint están en octopus o pegasus, ni en los datasets o modelos públicos de `nsumonte`.
+- Sin `HF_TOKEN` en el entorno no se pudieron revisar los repos privados.
+- No se corrió nada.
+
+**Discrepancias en celdas ya publicadas.**
+- **Tabla 5, control (init): el paper dice term 0.012; la misma función da 0.428** (1287/2250 agotan, `exp1/salida/control_*`; exp2_tabla.md también da 0.428). El 0.012 parece copiado del «JSON sin eco» de DisTEMIST.
+- **Tabla 1, base 0.735:** viene de HISTORIA §3.5 (otra corrida). A.2 da 0.780. Las fuentes de la columna son heterogéneas (§3.5, §GRPO-7, T8, C1).
+
+**Archivos.** `~/higia_runs/term/` (`term_parse.py`, `term_resumen.json` con ruta y sha256 de cada JSONL, `term_report.md`).
